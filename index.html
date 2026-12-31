@@ -8,7 +8,6 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    // Tailwind 다크 모드 설정 (class 기반)
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -28,6 +27,9 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
+
+  <!-- Google Identity Services (GIS) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300">
 
@@ -57,7 +59,59 @@
       </div>
 
       <!-- 헤더 액션 버튼 그룹 -->
-      <div class="flex items-center gap-2 self-end sm:self-auto">
+      <div class="flex flex-wrap items-center justify-end gap-2 self-end sm:self-auto">
+        <!-- Google 로그인 버튼 (비로그인 상태) -->
+        <button
+          id="btn-google-login"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          <span>Google 로그인</span>
+        </button>
+
+        <!-- 로그인된 사용자 프로필 & 동기화 상태 -->
+        <div
+          id="user-profile-bar"
+          class="hidden items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+        >
+          <img
+            id="user-avatar"
+            src=""
+            alt="프로필"
+            class="w-6 h-6 rounded-full object-cover bg-slate-200 dark:bg-slate-800"
+          />
+          <div class="flex flex-col leading-tight">
+            <span id="user-name" class="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[80px] truncate">사용자</span>
+            <span id="sync-status" class="text-[10px] text-emerald-600 dark:text-emerald-400">동기화됨</span>
+          </div>
+          <button
+            id="btn-sync-now"
+            type="button"
+            title="지금 드라이브에서 불러오기"
+            class="p-1 rounded-lg text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          <button
+            id="btn-google-logout"
+            type="button"
+            title="로그아웃"
+            class="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+          </button>
+        </div>
+
         <!-- 배포용 코드 복사 버튼 -->
         <button
           id="btn-export-code"
@@ -68,7 +122,7 @@
           <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
-          <span>코드 복사</span>
+          <span class="hidden sm:inline">코드 복사</span>
         </button>
 
         <!-- 다크/라이트 모드 토글 -->
@@ -78,11 +132,9 @@
           aria-label="테마 전환"
           class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         >
-          <!-- 해 아이콘 (다크 모드일 때 표시) -->
           <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
-          <!-- 달 아이콘 (라이트 모드일 때 표시) -->
           <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
           </svg>
@@ -104,7 +156,6 @@
 
     <!-- 검색 및 카테고리 필터 영역 -->
     <section class="space-y-3 mb-6 sm:mb-8">
-      <!-- 검색 입력창 -->
       <div class="relative">
         <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -135,10 +186,7 @@
         </div>
       </div>
 
-      <!-- 카테고리 필터 탭 (가로 스크롤 지원) -->
-      <div id="category-filters" class="flex items-center gap-2 overflow-x-auto pb-1">
-        <!-- JS에서 동적 렌더링 -->
-      </div>
+      <div id="category-filters" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
     </section>
 
     <!-- 앱 카드 그리드 -->
@@ -146,9 +194,7 @@
       <div
         id="apps-grid"
         class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
-      >
-        <!-- JS에서 동적 렌더링 -->
-      </div>
+      ></div>
 
       <!-- 검색 결과 없음 상태 -->
       <div
@@ -172,9 +218,9 @@
       </div>
     </main>
 
-    <!-- 하단 간단한 안내 푸터 -->
+    <!-- 하단 안내 푸터 -->
     <footer class="mt-12 pt-6 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
-      <p>변경 사항은 브라우저에 자동 저장되며, 상단 '코드 복사'로 배포용 코드를 바로 얻을 수 있습니다.</p>
+      <p>Google 로그인 시 변경 사항이 구글 드라이브에 자동 동기화됩니다.</p>
       <button
         id="btn-reset-storage"
         type="button"
@@ -194,7 +240,6 @@
     aria-labelledby="modal-title"
   >
     <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <!-- 모달 헤더 -->
       <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
         <h2 id="modal-title" class="text-base font-bold">새 사이트 추가</h2>
         <button
@@ -209,11 +254,9 @@
         </button>
       </div>
 
-      <!-- 모달 폼 -->
       <form id="site-form" class="p-5 space-y-4">
         <input type="hidden" id="field-id" />
 
-        <!-- 이름 & 이모지 -->
         <div class="grid grid-cols-4 gap-3">
           <div class="col-span-1">
             <label for="field-icon" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
@@ -242,15 +285,11 @@
           </div>
         </div>
 
-        <!-- 빠른 이모지 선택 -->
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-[11px] text-slate-400 mr-1">추천:</span>
-          <div id="emoji-presets" class="flex items-center gap-1 flex-wrap">
-            <!-- JS에서 버튼 생성 -->
-          </div>
+          <div id="emoji-presets" class="flex items-center gap-1 flex-wrap"></div>
         </div>
 
-        <!-- URL -->
         <div>
           <label for="field-url" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
             사이트 주소 (URL)
@@ -264,7 +303,6 @@
           />
         </div>
 
-        <!-- 한 줄 설명 -->
         <div>
           <label for="field-desc" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
             한 줄 메모
@@ -278,7 +316,6 @@
           />
         </div>
 
-        <!-- 카테고리 & 강조 색상 -->
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="field-category" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
@@ -299,15 +336,11 @@
             <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
               아이콘 배경색
             </span>
-            <div id="color-picker" class="flex items-center gap-1.5 pt-1.5">
-              <!-- JS에서 색상 버튼 생성 -->
-            </div>
+            <div id="color-picker" class="flex items-center gap-1.5 pt-1.5"></div>
           </div>
         </div>
 
-        <!-- 모달 하단 버튼 -->
         <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
-          <!-- 삭제 버튼 (수정 모드일 때만 표시, 2단계 확인) -->
           <div>
             <button
               id="btn-delete-site"
@@ -338,7 +371,7 @@
     </div>
   </div>
 
-  <!-- 토스트 알림 (alert 대체) -->
+  <!-- 토스트 알림 -->
   <div
     id="toast"
     class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200"
@@ -353,9 +386,14 @@
 
   <script>
     // =========================================================================
-    // [설정 영역] 내가 만든 사이트 목록 (GitHub Pages 배포 시 이 부분만 수정하세요)
-    // - color 옵션: 'indigo' | 'emerald' | 'amber' | 'rose' | 'sky' | 'violet'
-    // - category 옵션: '유틸리티' | '일정/관리' | '학습' | '기타'
+    // [Google OAuth 설정] 본인의 Google Cloud 클라이언트 ID를 입력하세요
+    // =========================================================================
+    const GOOGLE_CLIENT_ID = '여기에_구글_클라이언트_ID_입력.apps.googleusercontent.com';
+    const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile';
+    const DRIVE_FILE_NAME = 'my_app_hub_sites.json';
+
+    // =========================================================================
+    // [기본 사이트 목록]
     // =========================================================================
     const DEFAULT_SITES = [
       {
@@ -415,35 +453,17 @@
     // =========================================================================
     const STORAGE_KEY = 'my_app_hub_sites_v1';
     const THEME_KEY = 'my_app_hub_theme_v1';
+    const AUTH_STORAGE_KEY = 'my_app_hub_google_auth_v1';
     const CATEGORIES = ['전체', '유틸리티', '일정/관리', '학습', '기타'];
     const EMOJI_PRESETS = ['🚀', '📅', '🎁', '✅', '📝', '⏱️', '💡', '📊', '📚', '🎵', '🛠️', '💰'];
 
-    // 아이콘 배경색 및 스와치 스타일
     const COLOR_STYLES = {
-      indigo: {
-        bg: 'bg-indigo-100 dark:bg-indigo-500/15',
-        swatch: 'bg-indigo-500',
-      },
-      emerald: {
-        bg: 'bg-emerald-100 dark:bg-emerald-500/15',
-        swatch: 'bg-emerald-500',
-      },
-      amber: {
-        bg: 'bg-amber-100 dark:bg-amber-500/15',
-        swatch: 'bg-amber-500',
-      },
-      rose: {
-        bg: 'bg-rose-100 dark:bg-rose-500/15',
-        swatch: 'bg-rose-500',
-      },
-      sky: {
-        bg: 'bg-sky-100 dark:bg-sky-500/15',
-        swatch: 'bg-sky-500',
-      },
-      violet: {
-        bg: 'bg-violet-100 dark:bg-violet-500/15',
-        swatch: 'bg-violet-500',
-      },
+      indigo: { bg: 'bg-indigo-100 dark:bg-indigo-500/15', swatch: 'bg-indigo-500' },
+      emerald: { bg: 'bg-emerald-100 dark:bg-emerald-500/15', swatch: 'bg-emerald-500' },
+      amber: { bg: 'bg-amber-100 dark:bg-amber-500/15', swatch: 'bg-amber-500' },
+      rose: { bg: 'bg-rose-100 dark:bg-rose-500/15', swatch: 'bg-rose-500' },
+      sky: { bg: 'bg-sky-100 dark:bg-sky-500/15', swatch: 'bg-sky-500' },
+      violet: { bg: 'bg-violet-100 dark:bg-violet-500/15', swatch: 'bg-violet-500' },
     };
 
     // =========================================================================
@@ -456,7 +476,12 @@
     let deleteConfirmPending = false;
     let toastTimer = null;
 
-    // DOM 요소 참조
+    // Google 인증 및 드라이브 상태
+    let tokenClient = null;
+    let accessToken = null;
+    let tokenExpiresAt = 0;
+    let driveFileId = null;
+
     const els = {
       grid: document.getElementById('apps-grid'),
       emptyState: document.getElementById('empty-state'),
@@ -469,7 +494,15 @@
       btnExportCode: document.getElementById('btn-export-code'),
       btnAddSite: document.getElementById('btn-add-site'),
       btnResetStorage: document.getElementById('btn-reset-storage'),
-      // 모달 관련
+      // Google 로그인 UI
+      btnGoogleLogin: document.getElementById('btn-google-login'),
+      userProfileBar: document.getElementById('user-profile-bar'),
+      userAvatar: document.getElementById('user-avatar'),
+      userName: document.getElementById('user-name'),
+      syncStatus: document.getElementById('sync-status'),
+      btnSyncNow: document.getElementById('btn-sync-now'),
+      btnGoogleLogout: document.getElementById('btn-google-logout'),
+      // 모달
       modal: document.getElementById('site-modal'),
       modalTitle: document.getElementById('modal-title'),
       form: document.getElementById('site-form'),
@@ -490,7 +523,233 @@
     };
 
     // =========================================================================
-    // 데이터 로드 및 저장 (localStorage)
+    // Google 로그인 & 드라이브 동기화
+    // =========================================================================
+    function isTokenValid() {
+      return Boolean(accessToken && Date.now() < tokenExpiresAt - 60000);
+    }
+
+    function setSyncStatus(text, isError = false) {
+      els.syncStatus.textContent = text;
+      els.syncStatus.className = `text-[10px] ${
+        isError
+          ? 'text-rose-500 dark:text-rose-400'
+          : 'text-emerald-600 dark:text-emerald-400'
+      }`;
+    }
+
+    function updateAuthUI(userInfo = null) {
+      if (isTokenValid()) {
+        els.btnGoogleLogin.classList.add('hidden');
+        els.userProfileBar.classList.remove('hidden');
+        els.userProfileBar.classList.add('flex');
+        if (userInfo) {
+          els.userName.textContent = userInfo.name || 'Google 사용자';
+          if (userInfo.picture) els.userAvatar.src = userInfo.picture;
+        }
+      } else {
+        els.btnGoogleLogin.classList.remove('hidden');
+        els.userProfileBar.classList.add('hidden');
+        els.userProfileBar.classList.remove('flex');
+      }
+    }
+
+    function initGoogleAuth() {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        return;
+      }
+
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: GOOGLE_SCOPES,
+        callback: async (tokenResponse) => {
+          if (tokenResponse.error) {
+            console.error('Google 로그인 오류:', tokenResponse);
+            showToast('Google 로그인에 실패했습니다.');
+            return;
+          }
+
+          accessToken = tokenResponse.access_token;
+          const expiresIn = Number(tokenResponse.expires_in || 3600);
+          tokenExpiresAt = Date.now() + expiresIn * 1000;
+
+          const userInfo = await fetchUserProfile();
+          saveAuthSession(userInfo);
+          updateAuthUI(userInfo);
+          showToast('Google 계정으로 로그인되었습니다.');
+          await syncFromDrive();
+        },
+      });
+    }
+
+    function saveAuthSession(userInfo) {
+      try {
+        localStorage.setItem(
+          AUTH_STORAGE_KEY,
+          JSON.stringify({
+            accessToken,
+            tokenExpiresAt,
+            userInfo,
+          })
+        );
+      } catch (err) {
+        console.error('인증 세션 저장 실패:', err);
+      }
+    }
+
+    async function restoreAuthSession() {
+      try {
+        const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+
+        if (saved.accessToken && Date.now() < saved.tokenExpiresAt - 60000) {
+          accessToken = saved.accessToken;
+          tokenExpiresAt = saved.tokenExpiresAt;
+          updateAuthUI(saved.userInfo);
+          await syncFromDrive();
+        } else {
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+        }
+      } catch (err) {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+      }
+    }
+
+    async function fetchUserProfile() {
+      try {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function handleGoogleLogin() {
+      if (GOOGLE_CLIENT_ID.includes('여기에_구글_클라이언트_ID_입력')) {
+        showToast('먼저 코드의 GOOGLE_CLIENT_ID를 설정해 주세요.');
+        return;
+      }
+      if (!tokenClient) {
+        initGoogleAuth();
+      }
+      if (!tokenClient) {
+        showToast('Google 로그인 스크립트를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      tokenClient.requestAccessToken({ prompt: '' });
+    }
+
+    function handleGoogleLogout() {
+      if (accessToken && window.google?.accounts?.oauth2) {
+        google.accounts.oauth2.revoke(accessToken, () => {});
+      }
+      accessToken = null;
+      tokenExpiresAt = 0;
+      driveFileId = null;
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      updateAuthUI();
+      showToast('로그아웃되었습니다.');
+    }
+
+    async function findDriveFile() {
+      const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&spaces=drive`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      if (res.status === 401) {
+        handleGoogleLogout();
+        throw new Error('세션이 만료되었습니다. 다시 로그인해 주세요.');
+      }
+      if (!res.ok) throw new Error('드라이브 파일 검색 실패');
+      const data = await res.json();
+      return data.files && data.files.length > 0 ? data.files[0].id : null;
+    }
+
+    async function syncFromDrive() {
+      if (!isTokenValid()) return;
+      setSyncStatus('불러오는 중...');
+
+      try {
+        driveFileId = await findDriveFile();
+        if (driveFileId) {
+          const res = await fetch(
+            `https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`,
+            { headers: { Authorization: `Bearer ${accessToken}` } }
+          );
+          if (!res.ok) throw new Error('드라이브 파일 다운로드 실패');
+          const remoteSites = await res.json();
+          if (Array.isArray(remoteSites)) {
+            sites = remoteSites;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
+            renderAll();
+          }
+          setSyncStatus('동기화됨');
+        } else {
+          // 드라이브에 파일이 없으면 현재 로컬 목록으로 새 파일 생성
+          await saveToDrive();
+        }
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('동기화 오류', true);
+        showToast(err.message || '드라이브 동기화에 실패했습니다.');
+      }
+    }
+
+    async function saveToDrive() {
+      if (!isTokenValid()) return;
+      setSyncStatus('저장 중...');
+
+      try {
+        const metadata = {
+          name: DRIVE_FILE_NAME,
+          mimeType: 'application/json',
+        };
+        const fileContent = JSON.stringify(sites, null, 2);
+        const boundary = '-------myAppHubBoundary314159';
+        const body =
+          `--${boundary}\r\n` +
+          `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+          `${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\n` +
+          `Content-Type: application/json\r\n\r\n` +
+          `${fileContent}\r\n` +
+          `--${boundary}--`;
+
+        const url = driveFileId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart`
+          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+        const method = driveFileId ? 'PATCH' : 'POST';
+
+        const res = await fetch(url, {
+          method,
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`,
+          },
+          body,
+        });
+
+        if (res.status === 401) {
+          handleGoogleLogout();
+          return;
+        }
+        if (!res.ok) throw new Error('드라이브 저장 실패');
+        const result = await res.json();
+        if (result.id) driveFileId = result.id;
+        setSyncStatus('동기화됨');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('저장 실패', true);
+      }
+    }
+
+    // =========================================================================
+    // 데이터 로드 및 저장 (localStorage + Drive 자동 동기화)
     // =========================================================================
     function loadSites() {
       try {
@@ -515,10 +774,13 @@
         console.error('사이트 목록 저장 오류:', err);
         showToast('브라우저 저장소에 저장하지 못했습니다.');
       }
+      if (isTokenValid()) {
+        saveToDrive();
+      }
     }
 
     // =========================================================================
-    // 테마 관리 (다크 / 라이트 모드)
+    // 테마 관리
     // =========================================================================
     function initTheme() {
       try {
@@ -535,9 +797,7 @@
       const isDark = document.documentElement.classList.toggle('dark');
       try {
         localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-      } catch (err) {
-        // 저장 실패 시 무시
-      }
+      } catch (err) {}
     }
 
     // =========================================================================
@@ -602,7 +862,6 @@
     function renderGrid() {
       els.totalCount.textContent = `${sites.length}개`;
 
-      // 필터링
       const query = searchQuery.trim().toLowerCase();
       const filtered = sites.filter((site) => {
         const matchCategory =
@@ -615,7 +874,6 @@
         return matchCategory && matchQuery;
       });
 
-      // 즐겨찾기(pinned) 항목이 항상 상단에 오도록 정렬
       const sorted = [...filtered].sort((a, b) => {
         if (a.pinned === b.pinned) return 0;
         return a.pinned ? -1 : 1;
@@ -637,7 +895,6 @@
       sorted.forEach((site) => {
         const colorStyle = COLOR_STYLES[site.color] || COLOR_STYLES.indigo;
 
-        // 카드 요소 (a 태그로 전체 클릭 시 새 탭 열기)
         const card = document.createElement('a');
         card.href = site.url;
         card.target = '_blank';
@@ -647,14 +904,12 @@
 
         card.innerHTML = `
           <div>
-            <!-- 상단: 아이콘 & 액션 버튼(고정/수정) -->
             <div class="flex items-start justify-between gap-2 mb-3">
               <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl ${colorStyle.bg} flex items-center justify-center text-2xl sm:text-[26px] select-none transition-transform duration-150 group-hover:scale-105">
                 ${escapeHtml(site.icon || '🌐')}
               </div>
 
               <div class="flex items-center gap-0.5">
-                <!-- 즐겨찾기(고정) 버튼 -->
                 <button
                   type="button"
                   data-action="pin"
@@ -671,7 +926,6 @@
                   </svg>
                 </button>
 
-                <!-- 수정 버튼 -->
                 <button
                   type="button"
                   data-action="edit"
@@ -686,7 +940,6 @@
               </div>
             </div>
 
-            <!-- 사이트 이름 및 한 줄 메모 -->
             <h3 class="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 truncate mb-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
               ${escapeHtml(site.name)}
             </h3>
@@ -695,7 +948,6 @@
             </p>
           </div>
 
-          <!-- 하단: 카테고리 배지 & 외부 링크 화살표 -->
           <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80">
             <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
               ${escapeHtml(site.category)}
@@ -706,7 +958,6 @@
           </div>
         `;
 
-        // 카드 내부 버튼(고정/수정) 클릭 시 링크 이동 방지
         card.addEventListener('click', (e) => {
           const actionBtn = e.target.closest('button[data-action]');
           if (!actionBtn) return;
@@ -746,7 +997,6 @@
     }
 
     function initModalControls() {
-      // 추천 이모지 버튼 생성
       els.emojiPresets.innerHTML = '';
       EMOJI_PRESETS.forEach((emoji) => {
         const btn = document.createElement('button');
@@ -760,7 +1010,6 @@
         els.emojiPresets.appendChild(btn);
       });
 
-      // 색상 선택 스와치 생성
       renderColorPicker();
     }
 
@@ -836,7 +1085,6 @@
 
       if (!name || !url) return;
 
-      // 프로토콜 누락 시 자동 보정
       if (!/^https?:\/\//i.test(url)) {
         url = 'https://' + url;
       }
@@ -878,7 +1126,6 @@
       const id = els.fieldId.value;
       if (!id) return;
 
-      // confirm() 대신 2단계 클릭 확인
       if (!deleteConfirmPending) {
         deleteConfirmPending = true;
         els.btnDeleteSite.textContent = '정말 삭제할까요?';
@@ -893,7 +1140,7 @@
     }
 
     // =========================================================================
-    // 배포용 코드 복사 (execCommand 사용 - iFrame 호환)
+    // 배포용 코드 복사
     // =========================================================================
     function exportSitesCode() {
       const formattedJson = JSON.stringify(sites, null, 2);
@@ -909,11 +1156,11 @@
         const success = document.execCommand('copy');
         document.body.removeChild(textarea);
 
-        if (success) {
-          showToast('배포용 DEFAULT_SITES 코드가 복사되었습니다!');
-        } else {
-          showToast('복사에 실패했습니다. 다시 시도해 주세요.');
-        }
+        showToast(
+          success
+            ? '배포용 DEFAULT_SITES 코드가 복사되었습니다!'
+            : '복사에 실패했습니다. 다시 시도해 주세요.'
+        );
       } catch (err) {
         console.error('클립보드 복사 오류:', err);
         showToast('복사 중 오류가 발생했습니다.');
@@ -924,13 +1171,16 @@
     // 이벤트 리스너 등록 및 초기화
     // =========================================================================
     function bindEvents() {
-      // 테마 토글
       els.btnThemeToggle.addEventListener('click', toggleTheme);
-
-      // 배포용 코드 복사
       els.btnExportCode.addEventListener('click', exportSitesCode);
 
-      // 사이트 추가 모달 열기/닫기
+      // Google 로그인/로그아웃/수동 동기화
+      els.btnGoogleLogin.addEventListener('click', handleGoogleLogin);
+      els.btnGoogleLogout.addEventListener('click', handleGoogleLogout);
+      els.btnSyncNow.addEventListener('click', () => {
+        syncFromDrive().then(() => showToast('드라이브에서 최신 목록을 불러왔습니다.'));
+      });
+
       els.btnAddSite.addEventListener('click', () => openModal());
       els.btnCloseModal.addEventListener('click', closeModal);
       els.btnCancelModal.addEventListener('click', closeModal);
@@ -938,11 +1188,9 @@
         if (e.target === els.modal) closeModal();
       });
 
-      // 폼 제출 및 삭제
       els.form.addEventListener('submit', handleFormSubmit);
       els.btnDeleteSite.addEventListener('click', handleDeleteSite);
 
-      // 검색 입력
       els.searchInput.addEventListener('input', (e) => {
         searchQuery = e.target.value;
         els.btnClearSearch.classList.toggle('hidden', !searchQuery);
@@ -957,7 +1205,6 @@
         renderGrid();
       });
 
-      // 필터 초기화
       els.btnResetFilters.addEventListener('click', () => {
         searchQuery = '';
         activeCategory = '전체';
@@ -966,7 +1213,6 @@
         renderAll();
       });
 
-      // 기본 목록으로 되돌리기
       els.btnResetStorage.addEventListener('click', () => {
         sites = JSON.parse(JSON.stringify(DEFAULT_SITES));
         saveSites();
@@ -974,7 +1220,6 @@
         showToast('기본 예시 목록으로 되돌렸습니다.');
       });
 
-      // 키보드 단축키 ('/'로 검색 포커스, 'Escape'로 모달 닫기/검색 초기화)
       document.addEventListener('keydown', (e) => {
         const isModalOpen = !els.modal.classList.contains('hidden');
 
@@ -999,13 +1244,17 @@
       });
     }
 
-    // 앱 시작
     window.addEventListener('DOMContentLoaded', () => {
       initTheme();
       loadSites();
       initModalControls();
       bindEvents();
       renderAll();
+      restoreAuthSession();
+    });
+
+    window.addEventListener('load', () => {
+      initGoogleAuth();
     });
   </script>
 </body>
