@@ -1,0 +1,16 @@
+{
+  "name": "내 앱 허브",
+  "short_name": "앱 허브",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512 1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
