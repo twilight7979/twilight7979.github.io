@@ -15,6 +15,10 @@
           fontFamily: {
             sans: ['Inter', 'Noto Sans KR', 'system-ui', '-apple-system', 'sans-serif'],
           },
+          boxShadow: {
+            'card-light': '0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08)',
+            'card-dark': '0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px -14px rgba(0, 0, 0, 0.65)',
+          },
         },
       },
     };
@@ -28,22 +32,66 @@
     rel="stylesheet"
   />
 
+  <style>
+    /* 가로 카테고리 스크롤바 숨김 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 모달 팝인 애니메이션 */
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .modal-panel {
+      animation: modalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 은은한 배경 도트 패턴 */
+    .bg-dot-pattern {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .dark .bg-dot-pattern {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+    }
+  </style>
+
   <!-- Google Identity Services (GIS) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300">
+<body class="relative min-h-screen bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 transition-colors duration-200 antialiased selection:bg-indigo-500/25 selection:text-indigo-700 dark:selection:text-indigo-200 overflow-x-hidden">
+
+  <!-- 상단 앰비언트 배경 그라데이션 & 도트 텍스처 -->
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute inset-0 bg-dot-pattern opacity-70"></div>
+    <div class="absolute -top-36 left-1/2 -translate-x-1/2 w-[48rem] h-[24rem] rounded-full bg-gradient-to-tr from-indigo-500/15 via-violet-500/10 to-sky-400/15 dark:from-indigo-500/20 dark:via-fuchsia-500/10 dark:to-sky-500/15 blur-3xl"></div>
+  </div>
 
   <!-- 자동 재로그인 팝업 차단 시 표시되는 안내 배너 -->
   <div
     id="reauth-banner"
-    class="hidden bg-indigo-600 text-white text-xs sm:text-sm"
+    class="hidden sticky top-0 z-40 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs sm:text-sm shadow-md shadow-indigo-950/20"
   >
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-      <span class="truncate">Google 로그인 세션이 만료되어 자동 재연결이 필요합니다.</span>
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
+        <span class="truncate">Google 로그인 세션이 만료되어 자동 재연결이 필요합니다.</span>
+      </div>
       <button
         id="btn-reauth-now"
         type="button"
-        class="shrink-0 px-3 py-1 rounded-lg bg-white text-indigo-600 font-semibold hover:bg-indigo-50 transition-colors cursor-pointer"
+        class="shrink-0 px-3 py-1 rounded-lg bg-white text-indigo-600 font-semibold hover:bg-indigo-50 transition-colors cursor-pointer shadow-sm"
       >
         바로 다시 연결
       </button>
@@ -53,24 +101,26 @@
   <!-- 메인 컨테이너 -->
   <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
 
-    <!-- 상단 헤더 -->
-    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center text-white text-xl shadow-sm shadow-indigo-500/20">
+    <!-- 상단 글래스 헤더 -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:px-5 sm:py-4 mb-6 sm:mb-7 rounded-3xl bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-card-light dark:shadow-card-dark">
+      <div class="flex items-center gap-3.5">
+        <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-600 flex items-center justify-center text-white text-xl shadow-md shadow-indigo-500/25 ring-1 ring-white/25 shrink-0">
           🚀
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">내 앱 허브</h1>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              내 앱 허브
+            </h1>
             <span
               id="total-count-badge"
-              class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+              class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-500/20"
             >
               0개
             </span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            내가 만든 웹 앱 빠른 실행 런처
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            twilight7979.github.io 웹 앱 빠른 실행 런처
           </p>
         </div>
       </div>
@@ -81,9 +131,9 @@
         <button
           id="btn-google-login"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 transition-all cursor-pointer shadow-sm"
         >
-          <svg class="w-4 h-4" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -95,65 +145,61 @@
         <!-- 로그인된 사용자 프로필 & 동기화 상태 -->
         <div
           id="user-profile-bar"
-          class="hidden items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+          class="hidden items-center gap-2 pl-2 pr-2 py-1.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70"
         >
-          <img
-            id="user-avatar"
-            src=""
-            alt="프로필"
-            referrerpolicy="no-referrer"
-            class="w-6 h-6 rounded-full object-cover bg-slate-200 dark:bg-slate-800"
-          />
-          <div class="flex flex-col leading-tight">
-            <span id="user-name" class="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[84px] truncate">사용자</span>
-            <span id="sync-status" class="text-[10px] text-emerald-600 dark:text-emerald-400">동기화됨</span>
+          <div class="relative shrink-0">
+            <img
+              id="user-avatar"
+              src=""
+              alt="프로필"
+              referrerpolicy="no-referrer"
+              class="w-7 h-7 rounded-full object-cover bg-slate-200 dark:bg-slate-700 ring-1 ring-slate-200 dark:ring-slate-600"
+            />
+            <span
+              id="sync-dot"
+              class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-800"
+            ></span>
           </div>
-          <button
-            id="btn-sync-now"
-            type="button"
-            title="지금 드라이브에서 불러오기 / 재연결"
-            class="p-1 rounded-lg text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-          </button>
-          <button
-            id="btn-google-logout"
-            type="button"
-            title="로그아웃"
-            class="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-          </button>
+          <div class="flex flex-col leading-tight pr-0.5">
+            <span id="user-name" class="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[88px] truncate">사용자</span>
+            <span id="sync-status" class="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">동기화됨</span>
+          </div>
+          <div class="flex items-center gap-0.5 pl-1 border-l border-slate-200/80 dark:border-slate-700/80">
+            <button
+              id="btn-sync-now"
+              type="button"
+              title="지금 드라이브에서 불러오기 / 재연결"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-500 hover:bg-white dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+            <button
+              id="btn-google-logout"
+              type="button"
+              title="로그아웃"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-white dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+            </button>
+          </div>
         </div>
-
-        <!-- 배포용 코드 복사 버튼 -->
-        <button
-          id="btn-export-code"
-          type="button"
-          title="현재 목록을 GitHub Pages 배포용 JS 코드로 복사"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-        >
-          <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-          </svg>
-          <span class="hidden sm:inline">코드 복사</span>
-        </button>
 
         <!-- 다크/라이트 모드 토글 -->
         <button
           id="btn-theme-toggle"
           type="button"
           aria-label="테마 전환"
-          class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          title="라이트/다크 모드 전환"
+          class="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-colors cursor-pointer"
         >
-          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
-          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
           </svg>
         </button>
@@ -162,20 +208,21 @@
         <button
           id="btn-add-site"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-md shadow-indigo-500/25 active:scale-[0.98] transition-all cursor-pointer"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M12 4v16m8-8H4" />
           </svg>
           <span>사이트 추가</span>
         </button>
       </div>
     </header>
 
-    <!-- 검색 및 카테고리 필터 영역 -->
-    <section class="space-y-3 mb-6 sm:mb-8">
-      <div class="relative">
-        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+    <!-- 검색, 카테고리 필터/편집 및 정렬 툴바 -->
+    <section class="space-y-3.5 mb-6 sm:mb-8">
+      <!-- 커맨드바 스타일 검색 입력창 -->
+      <div class="relative group">
+        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
@@ -183,53 +230,96 @@
         <input
           id="search-input"
           type="text"
-          placeholder="사이트 이름, 설명, 카테고리 검색..."
+          placeholder="사이트 이름, 설명, 카테고리, 경로 검색..."
           autocomplete="off"
-          class="w-full pl-10 pr-16 py-2.5 rounded-2xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+          class="w-full pl-11 pr-16 py-3 rounded-2xl text-sm bg-white/90 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/35 focus:border-indigo-500/70 transition-all"
         />
-        <div class="absolute inset-y-0 right-0 flex items-center pr-3 gap-1.5">
+        <div class="absolute inset-y-0 right-0 flex items-center pr-3.5 gap-1.5">
           <button
             id="btn-clear-search"
             type="button"
-            class="hidden p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+            class="hidden p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="검색어 지우기"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-          <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md">
+          <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono font-medium text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-md">
             /
           </kbd>
         </div>
       </div>
 
-      <div id="category-filters" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+      <!-- 카테고리 필터 + 편집 버튼 + 정렬 셀렉터 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="category-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0"></div>
+
+          <!-- 카테고리 편집 버튼 -->
+          <button
+            id="btn-manage-categories"
+            type="button"
+            title="카테고리 추가·수정·순서 변경"
+            class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium bg-white/80 dark:bg-slate-900/70 text-slate-500 dark:text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-500/10 transition-all cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            <span class="hidden sm:inline">편집</span>
+          </button>
+        </div>
+
+        <!-- 정렬 기준 선택 -->
+        <div class="relative shrink-0 self-end sm:self-auto">
+          <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 dark:text-slate-500">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+            </svg>
+          </div>
+          <select
+            id="sort-select"
+            aria-label="정렬 기준"
+            class="appearance-none pl-8 pr-8 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white/90 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/35 focus:border-indigo-500 transition-all cursor-pointer"
+          >
+            <option value="default" class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">기본순</option>
+            <option value="name-asc" class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">가나다순 (ㄱ→ㅎ)</option>
+            <option value="name-desc" class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">역가나다순 (ㅎ→ㄱ)</option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 dark:text-slate-500">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 앱 카드 그리드 -->
     <main>
       <div
         id="apps-grid"
-        class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+        class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4"
       ></div>
 
       <!-- 검색 결과 없음 상태 -->
       <div
         id="empty-state"
-        class="hidden flex-col items-center justify-center py-16 px-4 text-center rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/30"
+        class="hidden flex-col items-center justify-center py-16 px-4 text-center rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 backdrop-blur-sm"
       >
-        <div class="text-4xl mb-3">🔍</div>
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-3xl mb-3">
+          🔍
+        </div>
         <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200 mb-1">
           표시할 사이트가 없습니다
         </h3>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">
           검색어나 카테고리를 변경하거나 새 사이트를 추가해 보세요.
         </p>
         <button
           id="btn-reset-filters"
           type="button"
-          class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+          class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 transition-opacity cursor-pointer"
         >
           필터 초기화
         </button>
@@ -237,8 +327,8 @@
     </main>
 
     <!-- 하단 안내 푸터 -->
-    <footer class="mt-12 pt-6 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
-      <p>Google 로그인 시 접속할 때마다 자동 재연결되며 구글 드라이브에 동기화됩니다.</p>
+    <footer class="mt-14 pt-6 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
+      <p>Google 로그인 시 사이트와 카테고리 설정이 구글 드라이브에 자동 동기화됩니다.</p>
       <button
         id="btn-reset-storage"
         type="button"
@@ -252,14 +342,19 @@
   <!-- 사이트 추가 / 수정 모달 -->
   <div
     id="site-modal"
-    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md"
     role="dialog"
     aria-modal="true"
     aria-labelledby="modal-title"
   >
-    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-        <h2 id="modal-title" class="text-base font-bold">새 사이트 추가</h2>
+    <div class="modal-panel w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800/90">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm">
+            ✦
+          </span>
+          <h2 id="modal-title" class="text-base font-bold">새 사이트 추가</h2>
+        </div>
         <button
           id="btn-close-modal"
           type="button"
@@ -308,17 +403,58 @@
           <div id="emoji-presets" class="flex items-center gap-1 flex-wrap"></div>
         </div>
 
+        <!-- URL 입력 영역 (twilight7979.github.io 프리셋 / 직접 입력 전환) -->
         <div>
-          <label for="field-url" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-            사이트 주소 (URL)
-          </label>
-          <input
-            id="field-url"
-            type="url"
-            required
-            placeholder="https://example.com"
-            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
-          />
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="field-url" class="text-xs font-medium text-slate-600 dark:text-slate-400">
+              사이트 주소 (URL)
+            </label>
+            <div class="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <button
+                id="btn-url-mode-preset"
+                type="button"
+                class="px-2 py-0.5 rounded-md text-[11px] font-medium transition-all cursor-pointer"
+              >
+                기본 주소
+              </button>
+              <button
+                id="btn-url-mode-custom"
+                type="button"
+                class="px-2 py-0.5 rounded-md text-[11px] font-medium transition-all cursor-pointer"
+              >
+                직접 입력
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="url-input-group"
+            class="flex flex-col sm:flex-row rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus-within:ring-2 focus-within:ring-indigo-500/40 focus-within:border-indigo-500 transition-all"
+          >
+            <span
+              id="url-prefix-label"
+              class="shrink-0 flex items-center px-3 py-1.5 sm:py-2.5 text-[11px] sm:text-xs font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 border-b sm:border-b-0 sm:border-r border-slate-200 dark:border-slate-800 select-none"
+            >
+              twilight7979.github.io/
+            </span>
+            <input
+              id="field-url"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="gifticon (비워두면 메인 주소)"
+              class="flex-1 min-w-0 px-3 py-2.5 text-sm bg-transparent focus:outline-none placeholder-slate-400 dark:placeholder-slate-500"
+            />
+          </div>
+
+          <p
+            id="url-preview-text"
+            class="mt-1.5 text-[11px] font-mono text-slate-400 dark:text-slate-500 truncate"
+          >
+            저장 주소: https://twilight7979.github.io/
+          </p>
         </div>
 
         <div>
@@ -334,31 +470,35 @@
           />
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label for="field-category" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              카테고리
-            </label>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="field-category" class="text-xs font-medium text-slate-600 dark:text-slate-400">
+                카테고리
+              </label>
+              <button
+                id="btn-open-cat-from-site"
+                type="button"
+                class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              >
+                편집
+              </button>
+            </div>
             <select
               id="field-category"
               class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
-            >
-              <option value="유틸리티">유틸리티</option>
-              <option value="일정/관리">일정/관리</option>
-              <option value="학습">학습</option>
-              <option value="기타">기타</option>
-            </select>
+            ></select>
           </div>
 
           <div>
             <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              아이콘 배경색
+              아이콘 강조색
             </span>
-            <div id="color-picker" class="flex items-center gap-1.5 pt-1.5"></div>
+            <div id="color-picker" class="flex items-center gap-2 flex-wrap pt-1.5"></div>
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+        <div class="flex items-center justify-between pt-3.5 border-t border-slate-100 dark:border-slate-800">
           <div>
             <button
               id="btn-delete-site"
@@ -379,7 +519,7 @@
             </button>
             <button
               type="submit"
-              class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition-colors cursor-pointer"
+              class="px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-sm shadow-indigo-500/25 transition-all cursor-pointer"
             >
               저장
             </button>
@@ -389,14 +529,86 @@
     </div>
   </div>
 
+  <!-- 카테고리 편집 모달 -->
+  <div
+    id="category-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="category-modal-title"
+  >
+    <div class="modal-panel w-full max-w-md max-h-[88vh] flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800/90 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-xl bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="category-modal-title" class="text-base font-bold leading-tight">카테고리 편집</h2>
+            <p class="text-[11px] text-slate-400 dark:text-slate-500">추가, 이름 변경, 순서 조정 및 삭제</p>
+          </div>
+        </div>
+        <button
+          id="btn-close-category-modal"
+          type="button"
+          class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          aria-label="닫기"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 새 카테고리 추가 폼 -->
+      <form id="category-add-form" class="p-4 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
+        <div class="flex items-center gap-2">
+          <input
+            id="field-new-category"
+            type="text"
+            maxlength="20"
+            autocomplete="off"
+            placeholder="새 카테고리 이름 (예: 군생활, 일본어)"
+            class="flex-1 min-w-0 px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
+          />
+          <button
+            type="submit"
+            class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition-colors cursor-pointer"
+          >
+            추가
+          </button>
+        </div>
+      </form>
+
+      <!-- 카테고리 목록 -->
+      <div id="category-manager-list" class="p-4 space-y-2 overflow-y-auto flex-1"></div>
+
+      <!-- 모달 하단 -->
+      <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800/90 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-950/50 shrink-0">
+        <p class="text-[11px] text-slate-400 dark:text-slate-500">
+          삭제 시 포함된 앱은 다른 카테고리로 이동됩니다.
+        </p>
+        <button
+          id="btn-done-category-modal"
+          type="button"
+          class="shrink-0 px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 transition-opacity cursor-pointer"
+        >
+          완료
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 -->
   <div
     id="toast"
-    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-200"
   >
     <div
       id="toast-message"
-      class="px-4 py-2.5 rounded-2xl text-sm font-medium bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-lg"
+      class="px-4 py-2.5 rounded-2xl text-sm font-medium bg-slate-900/95 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xl backdrop-blur-md"
     >
       알림 메시지
     </div>
@@ -404,8 +616,13 @@
 
   <script>
     // =========================================================================
-    // [Google OAuth 설정]
+    // [기본 주소 프리셋 & Google OAuth 설정]
     // =========================================================================
+    const BASE_URL_ORIGIN = 'https://twilight7979.github.io';
+    const BASE_URL_PREFIX = `${BASE_URL_ORIGIN}/`;
+    const BASE_URL_REGEX = /^https?:\/\/twilight7979\.github\.io(\/|$)/i;
+    const BASE_URL_STRIP_REGEX = /^https?:\/\/twilight7979\.github\.io\/?/i;
+
     const GOOGLE_CLIENT_ID = '172231235303-23fmf8jop41ln0et0n1iiojjprum6v6a.apps.googleusercontent.com';
     const GOOGLE_SCOPES =
       'https://www.googleapis.com/auth/drive.file ' +
@@ -414,13 +631,15 @@
     const DRIVE_FILE_NAME = 'my_app_hub_sites.json';
 
     // =========================================================================
-    // [기본 사이트 목록]
+    // [기본 카테고리 및 기본 사이트 목록]
     // =========================================================================
+    const DEFAULT_CATEGORIES = ['유틸리티', '일정/관리', '학습', '기타'];
+
     const DEFAULT_SITES = [
       {
         id: 'site-1',
         name: '일정 대시보드',
-        url: 'https://example.com/calendar',
+        url: 'https://twilight7979.github.io/calendar',
         icon: '📅',
         description: '주간 일정과 루틴 한눈에 보기',
         category: '일정/관리',
@@ -430,7 +649,7 @@
       {
         id: 'site-2',
         name: '기프티콘 보관함',
-        url: 'https://example.com/gifticon',
+        url: 'https://twilight7979.github.io/gifticon',
         icon: '🎁',
         description: '유효기간 알림 및 바코드 관리',
         category: '유틸리티',
@@ -440,7 +659,7 @@
       {
         id: 'site-3',
         name: '투두 리스트',
-        url: 'https://example.com/todo',
+        url: 'https://twilight7979.github.io/todo',
         icon: '✅',
         description: '오늘 할 일 체크 및 우선순위 정리',
         category: '일정/관리',
@@ -450,7 +669,7 @@
       {
         id: 'site-4',
         name: '간편 메모장',
-        url: 'https://example.com/memo',
+        url: 'https://twilight7979.github.io/memo',
         icon: '📝',
         description: '아이디어와 링크 빠르게 메모하기',
         category: '유틸리티',
@@ -460,7 +679,7 @@
       {
         id: 'site-5',
         name: '뽀모도로 타이머',
-        url: 'https://example.com/pomodoro',
+        url: 'https://twilight7979.github.io/pomodoro',
         icon: '⏱️',
         description: '25분 집중 / 5분 휴식 타이머',
         category: '학습',
@@ -473,29 +692,73 @@
     // 상수 및 스타일 매핑
     // =========================================================================
     const STORAGE_KEY = 'my_app_hub_sites_v1';
+    const CATEGORIES_STORAGE_KEY = 'my_app_hub_categories_v1';
     const THEME_KEY = 'my_app_hub_theme_v1';
+    const SORT_KEY = 'my_app_hub_sort_v1';
     const AUTH_STORAGE_KEY = 'my_app_hub_google_auth_v2';
-    const CATEGORIES = ['전체', '유틸리티', '일정/관리', '학습', '기타'];
+    const VALID_SORT_MODES = ['default', 'name-asc', 'name-desc'];
+    const SORT_LABELS = {
+      default: '기본 순서로 정렬했습니다.',
+      'name-asc': '가나다순으로 정렬했습니다.',
+      'name-desc': '역가나다순으로 정렬했습니다.',
+    };
     const EMOJI_PRESETS = ['🚀', '📅', '🎁', '✅', '📝', '⏱️', '💡', '📊', '📚', '🎵', '🛠️', '💰'];
 
     const COLOR_STYLES = {
-      indigo: { bg: 'bg-indigo-100 dark:bg-indigo-500/15', swatch: 'bg-indigo-500' },
-      emerald: { bg: 'bg-emerald-100 dark:bg-emerald-500/15', swatch: 'bg-emerald-500' },
-      amber: { bg: 'bg-amber-100 dark:bg-amber-500/15', swatch: 'bg-amber-500' },
-      rose: { bg: 'bg-rose-100 dark:bg-rose-500/15', swatch: 'bg-rose-500' },
-      sky: { bg: 'bg-sky-100 dark:bg-sky-500/15', swatch: 'bg-sky-500' },
-      violet: { bg: 'bg-violet-100 dark:bg-violet-500/15', swatch: 'bg-violet-500' },
+      indigo: {
+        bg: 'bg-gradient-to-br from-indigo-100 to-indigo-50 dark:from-indigo-500/25 dark:to-indigo-500/10 ring-1 ring-indigo-500/15',
+        hoverBorder: 'hover:border-indigo-400/70 dark:hover:border-indigo-500/60',
+        bar: 'from-indigo-500 to-violet-500',
+        swatch: 'bg-indigo-500',
+      },
+      emerald: {
+        bg: 'bg-gradient-to-br from-emerald-100 to-emerald-50 dark:from-emerald-500/25 dark:to-emerald-500/10 ring-1 ring-emerald-500/15',
+        hoverBorder: 'hover:border-emerald-400/70 dark:hover:border-emerald-500/60',
+        bar: 'from-emerald-500 to-teal-500',
+        swatch: 'bg-emerald-500',
+      },
+      amber: {
+        bg: 'bg-gradient-to-br from-amber-100 to-amber-50 dark:from-amber-500/25 dark:to-amber-500/10 ring-1 ring-amber-500/15',
+        hoverBorder: 'hover:border-amber-400/70 dark:hover:border-amber-500/60',
+        bar: 'from-amber-400 to-orange-500',
+        swatch: 'bg-amber-500',
+      },
+      rose: {
+        bg: 'bg-gradient-to-br from-rose-100 to-rose-50 dark:from-rose-500/25 dark:to-rose-500/10 ring-1 ring-rose-500/15',
+        hoverBorder: 'hover:border-rose-400/70 dark:hover:border-rose-500/60',
+        bar: 'from-rose-500 to-pink-500',
+        swatch: 'bg-rose-500',
+      },
+      sky: {
+        bg: 'bg-gradient-to-br from-sky-100 to-sky-50 dark:from-sky-500/25 dark:to-sky-500/10 ring-1 ring-sky-500/15',
+        hoverBorder: 'hover:border-sky-400/70 dark:hover:border-sky-500/60',
+        bar: 'from-sky-400 to-blue-500',
+        swatch: 'bg-sky-500',
+      },
+      violet: {
+        bg: 'bg-gradient-to-br from-violet-100 to-violet-50 dark:from-violet-500/25 dark:to-violet-500/10 ring-1 ring-violet-500/15',
+        hoverBorder: 'hover:border-violet-400/70 dark:hover:border-violet-500/60',
+        bar: 'from-violet-500 to-fuchsia-500',
+        swatch: 'bg-violet-500',
+      },
     };
 
     // =========================================================================
     // 애플리케이션 상태
     // =========================================================================
     let sites = [];
+    let categories = [];
     let activeCategory = '전체';
+    let sortMode = 'default';
     let searchQuery = '';
     let selectedColor = 'indigo';
+    let useBaseUrlPreset = true;
     let deleteConfirmPending = false;
     let toastTimer = null;
+
+    // 카테고리 편집 모달 상태
+    let editingCategoryIndex = null;
+    let pendingDeleteCategoryIndex = null;
 
     // Google 인증 및 자동 재로그인 상태
     let tokenClient = null;
@@ -519,11 +782,12 @@
       emptyState: document.getElementById('empty-state'),
       totalCount: document.getElementById('total-count-badge'),
       categoryFilters: document.getElementById('category-filters'),
+      btnManageCategories: document.getElementById('btn-manage-categories'),
+      sortSelect: document.getElementById('sort-select'),
       searchInput: document.getElementById('search-input'),
       btnClearSearch: document.getElementById('btn-clear-search'),
       btnResetFilters: document.getElementById('btn-reset-filters'),
       btnThemeToggle: document.getElementById('btn-theme-toggle'),
-      btnExportCode: document.getElementById('btn-export-code'),
       btnAddSite: document.getElementById('btn-add-site'),
       btnResetStorage: document.getElementById('btn-reset-storage'),
       // Google 로그인 및 자동 재연결 UI
@@ -534,9 +798,10 @@
       userAvatar: document.getElementById('user-avatar'),
       userName: document.getElementById('user-name'),
       syncStatus: document.getElementById('sync-status'),
+      syncDot: document.getElementById('sync-dot'),
       btnSyncNow: document.getElementById('btn-sync-now'),
       btnGoogleLogout: document.getElementById('btn-google-logout'),
-      // 모달
+      // 사이트 추가/수정 모달
       modal: document.getElementById('site-modal'),
       modalTitle: document.getElementById('modal-title'),
       form: document.getElementById('site-form'),
@@ -544,17 +809,80 @@
       fieldIcon: document.getElementById('field-icon'),
       fieldName: document.getElementById('field-name'),
       fieldUrl: document.getElementById('field-url'),
+      btnUrlModePreset: document.getElementById('btn-url-mode-preset'),
+      btnUrlModeCustom: document.getElementById('btn-url-mode-custom'),
+      urlPrefixLabel: document.getElementById('url-prefix-label'),
+      urlPreviewText: document.getElementById('url-preview-text'),
       fieldDesc: document.getElementById('field-desc'),
       fieldCategory: document.getElementById('field-category'),
+      btnOpenCatFromSite: document.getElementById('btn-open-cat-from-site'),
       emojiPresets: document.getElementById('emoji-presets'),
       colorPicker: document.getElementById('color-picker'),
       btnCloseModal: document.getElementById('btn-close-modal'),
       btnCancelModal: document.getElementById('btn-cancel-modal'),
       btnDeleteSite: document.getElementById('btn-delete-site'),
+      // 카테고리 편집 모달
+      categoryModal: document.getElementById('category-modal'),
+      btnCloseCategoryModal: document.getElementById('btn-close-category-modal'),
+      btnDoneCategoryModal: document.getElementById('btn-done-category-modal'),
+      categoryAddForm: document.getElementById('category-add-form'),
+      fieldNewCategory: document.getElementById('field-new-category'),
+      categoryManagerList: document.getElementById('category-manager-list'),
       // 토스트
       toast: document.getElementById('toast'),
       toastMessage: document.getElementById('toast-message'),
     };
+
+    // =========================================================================
+    // 카테고리 정규화 & 영속화 헬퍼
+    // =========================================================================
+    function sanitizeCategories(list, siteList = []) {
+      const seen = new Set();
+      const cleaned = [];
+
+      const pushCat = (raw) => {
+        const name = String(raw || '').trim();
+        if (!name || name === '전체' || seen.has(name)) return;
+        seen.add(name);
+        cleaned.push(name);
+      };
+
+      if (Array.isArray(list)) {
+        list.forEach(pushCat);
+      }
+      if (Array.isArray(siteList)) {
+        siteList.forEach((s) => pushCat(s && s.category));
+      }
+
+      if (cleaned.length === 0) {
+        DEFAULT_CATEGORIES.forEach(pushCat);
+      }
+      return cleaned;
+    }
+
+    function getFallbackCategory(excludeName = null) {
+      if (excludeName !== '기타' && categories.includes('기타')) return '기타';
+      const found = categories.find((c) => c !== excludeName);
+      return found || '기타';
+    }
+
+    function populateCategorySelect(preferredValue = null) {
+      const currentValue = preferredValue !== null ? preferredValue : els.fieldCategory.value;
+      els.fieldCategory.innerHTML = '';
+
+      categories.forEach((cat) => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        els.fieldCategory.appendChild(opt);
+      });
+
+      if (currentValue && categories.includes(currentValue)) {
+        els.fieldCategory.value = currentValue;
+      } else if (categories.length > 0) {
+        els.fieldCategory.value = categories[0];
+      }
+    }
 
     // =========================================================================
     // Google 로그인, 자동 재로그인 & 드라이브 동기화
@@ -565,12 +893,20 @@
 
     function setSyncStatus(text, tone = 'ok') {
       els.syncStatus.textContent = text;
-      const colorMap = {
+      const textMap = {
         ok: 'text-emerald-600 dark:text-emerald-400',
         warn: 'text-amber-500 dark:text-amber-400',
         error: 'text-rose-500 dark:text-rose-400',
       };
-      els.syncStatus.className = `text-[10px] ${colorMap[tone] || colorMap.ok}`;
+      const dotMap = {
+        ok: 'bg-emerald-500',
+        warn: 'bg-amber-400 animate-pulse',
+        error: 'bg-rose-500',
+      };
+      els.syncStatus.className = `text-[10px] font-medium ${textMap[tone] || textMap.ok}`;
+      if (els.syncDot) {
+        els.syncDot.className = `absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-800 ${dotMap[tone] || dotMap.ok}`;
+      }
     }
 
     function toggleReauthBanner(show) {
@@ -680,8 +1016,6 @@
           console.warn('GIS 팝업 오류:', err);
 
           if (autoLoginEnabled && !isTokenValid()) {
-            // 팝업 차단에 막힌 경우에만 첫 화면 클릭 시 1회 자동 재시도
-            // 사용자가 팝업을 직접 닫은 경우(popup_closed)에는 배너만 유지하여 반복 팝업 방지
             pendingReauthOnInteraction = err?.type === 'popup_failed_to_open';
             setSyncStatus('재연결 대기', 'warn');
             toggleReauthBanner(true);
@@ -752,7 +1086,7 @@
         picture:
           'data:image/svg+xml;utf8,' +
           encodeURIComponent(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="20" fill="#4f46e5"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="18" font-weight="bold">G</text></svg>'
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient></defs><rect width="40" height="40" rx="20" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="18" font-weight="bold">G</text></svg>'
           ),
       };
       pendingReauthOnInteraction = false;
@@ -770,7 +1104,6 @@
       requestGoogleToken({ silent: false });
     }
 
-    // 사용자가 직접 로그아웃을 눌렀을 때만 자동 로그인 해제
     function handleGoogleLogout() {
       if (!isPreviewMode() && accessToken && window.google?.accounts?.oauth2) {
         google.accounts.oauth2.revoke(accessToken, () => {});
@@ -788,7 +1121,6 @@
       showToast('로그아웃되었습니다.');
     }
 
-    // 토큰 만료 시 로그아웃시키지 않고 자동 재로그인 시도
     function handleExpiredToken(needSaveAfter = false) {
       accessToken = null;
       tokenExpiresAt = 0;
@@ -842,12 +1174,28 @@
             return false;
           }
           if (!res.ok) throw new Error('드라이브 파일 다운로드 실패');
-          const remoteSites = await res.json();
-          if (Array.isArray(remoteSites)) {
-            sites = remoteSites;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
-            renderAll();
+          const remoteData = await res.json();
+
+          // 구버전(배열)과 신버전({ sites, categories }) 모두 완벽 호환
+          if (Array.isArray(remoteData)) {
+            sites = remoteData;
+            categories = sanitizeCategories(categories, sites);
+          } else if (remoteData && Array.isArray(remoteData.sites)) {
+            sites = remoteData.sites;
+            categories = sanitizeCategories(
+              Array.isArray(remoteData.categories) ? remoteData.categories : categories,
+              sites
+            );
           }
+
+          if (activeCategory !== '전체' && !categories.includes(activeCategory)) {
+            activeCategory = '전체';
+          }
+
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
+          localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories));
+          populateCategorySelect();
+          renderAll();
           setSyncStatus('동기화됨', 'ok');
         } else {
           await saveToDrive();
@@ -878,7 +1226,12 @@
           name: DRIVE_FILE_NAME,
           mimeType: 'application/json',
         };
-        const fileContent = JSON.stringify(sites, null, 2);
+        const payload = {
+          version: 2,
+          categories,
+          sites,
+        };
+        const fileContent = JSON.stringify(payload, null, 2);
         const boundary = '-------myAppHubBoundary314159';
         const body =
           `--${boundary}\r\n` +
@@ -949,27 +1302,43 @@
     // =========================================================================
     // 데이터 로드 및 저장 (localStorage + Drive 자동 동기화)
     // =========================================================================
-    function loadSites() {
+    function loadAppData() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
+        const savedSites = localStorage.getItem(STORAGE_KEY);
+        if (savedSites) {
+          const parsed = JSON.parse(savedSites);
           if (Array.isArray(parsed)) {
             sites = parsed;
-            return;
+          } else {
+            sites = JSON.parse(JSON.stringify(DEFAULT_SITES));
           }
+        } else {
+          sites = JSON.parse(JSON.stringify(DEFAULT_SITES));
         }
       } catch (err) {
         console.error('사이트 목록을 불러오는 중 오류 발생:', err);
+        sites = JSON.parse(JSON.stringify(DEFAULT_SITES));
       }
-      sites = JSON.parse(JSON.stringify(DEFAULT_SITES));
+
+      try {
+        const savedCats = localStorage.getItem(CATEGORIES_STORAGE_KEY);
+        if (savedCats) {
+          const parsedCats = JSON.parse(savedCats);
+          categories = sanitizeCategories(parsedCats, sites);
+        } else {
+          categories = sanitizeCategories(DEFAULT_CATEGORIES, sites);
+        }
+      } catch (err) {
+        categories = sanitizeCategories(DEFAULT_CATEGORIES, sites);
+      }
     }
 
-    function saveSites() {
+    function saveAppData() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
+        localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories));
       } catch (err) {
-        console.error('사이트 목록 저장 오류:', err);
+        console.error('데이터 저장 오류:', err);
         showToast('브라우저 저장소에 저장하지 못했습니다.');
       }
       if (autoLoginEnabled) {
@@ -978,8 +1347,38 @@
     }
 
     // =========================================================================
-    // 테마 관리
+    // 정렬 및 테마 관리
     // =========================================================================
+    function loadSortMode() {
+      try {
+        const saved = localStorage.getItem(SORT_KEY);
+        if (saved && VALID_SORT_MODES.includes(saved)) {
+          sortMode = saved;
+        }
+      } catch (err) {
+        sortMode = 'default';
+      }
+      if (els.sortSelect) {
+        els.sortSelect.value = sortMode;
+      }
+    }
+
+    function saveSortMode() {
+      try {
+        localStorage.setItem(SORT_KEY, sortMode);
+      } catch (err) {}
+    }
+
+    function compareByName(a, b, direction = 'asc') {
+      const nameA = (a.name || '').trim();
+      const nameB = (b.name || '').trim();
+      const result = nameA.localeCompare(nameB, 'ko', {
+        numeric: true,
+        sensitivity: 'base',
+      });
+      return direction === 'asc' ? result : -result;
+    }
+
     function initTheme() {
       try {
         const savedTheme = localStorage.getItem(THEME_KEY);
@@ -1016,10 +1415,34 @@
     // =========================================================================
     // UI 렌더링 함수
     // =========================================================================
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    function formatDisplayUrl(urlStr) {
+      try {
+        const u = new URL(urlStr);
+        if (u.hostname.toLowerCase() === 'twilight7979.github.io') {
+          const path = u.pathname.replace(/\/$/, '');
+          return path ? path : '/';
+        }
+        return u.hostname.replace(/^www\./i, '');
+      } catch (err) {
+        return '';
+      }
+    }
+
     function renderCategories() {
       els.categoryFilters.innerHTML = '';
 
-      CATEGORIES.forEach((cat) => {
+      const filterList = ['전체', ...categories];
+      if (activeCategory !== '전체' && !categories.includes(activeCategory)) {
+        activeCategory = '전체';
+      }
+
+      filterList.forEach((cat) => {
         const count =
           cat === '전체'
             ? sites.length
@@ -1030,15 +1453,15 @@
         btn.type = 'button';
         btn.className = `shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all cursor-pointer ${
           isActive
-            ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm'
-            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+            ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
+            : 'bg-white/85 dark:bg-slate-900/75 text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/90 hover:text-slate-900 dark:hover:text-slate-200'
         }`;
         btn.innerHTML = `
-          <span>${cat}</span>
-          <span class="text-[11px] ${
+          <span>${escapeHtml(cat)}</span>
+          <span class="text-[11px] font-semibold px-1.5 py-0.2 rounded-full ${
             isActive
-              ? 'text-slate-300 dark:text-slate-600'
-              : 'text-slate-400 dark:text-slate-500'
+              ? 'bg-white/20 text-white dark:bg-slate-900/15 dark:text-slate-700'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
           }">${count}</span>
         `;
 
@@ -1051,12 +1474,6 @@
       });
     }
 
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str || '';
-      return div.innerHTML;
-    }
-
     function renderGrid() {
       els.totalCount.textContent = `${sites.length}개`;
 
@@ -1066,15 +1483,25 @@
           activeCategory === '전체' || site.category === activeCategory;
         const matchQuery =
           !query ||
-          site.name.toLowerCase().includes(query) ||
+          (site.name || '').toLowerCase().includes(query) ||
           (site.description && site.description.toLowerCase().includes(query)) ||
-          site.category.toLowerCase().includes(query);
+          (site.category || '').toLowerCase().includes(query) ||
+          (site.url || '').toLowerCase().includes(query);
         return matchCategory && matchQuery;
       });
 
+      // 상단 고정(pinned) 항목을 먼저 두고, 각 그룹 내에서 선택된 정렬 기준 적용
       const sorted = [...filtered].sort((a, b) => {
-        if (a.pinned === b.pinned) return 0;
-        return a.pinned ? -1 : 1;
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+          return a.pinned ? -1 : 1;
+        }
+        if (sortMode === 'name-asc') {
+          return compareByName(a, b, 'asc');
+        }
+        if (sortMode === 'name-desc') {
+          return compareByName(a, b, 'desc');
+        }
+        return 0;
       });
 
       els.grid.innerHTML = '';
@@ -1092,18 +1519,28 @@
 
       sorted.forEach((site) => {
         const colorStyle = COLOR_STYLES[site.color] || COLOR_STYLES.indigo;
+        const displayPath = formatDisplayUrl(site.url);
 
         const card = document.createElement('a');
         card.href = site.url;
         card.target = '_blank';
         card.rel = 'noopener noreferrer';
         card.className =
-          'group relative flex flex-col justify-between p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/60 dark:hover:border-indigo-500/50 hover:shadow-md hover:shadow-slate-200/50 dark:hover:shadow-black/30 hover:-translate-y-0.5 transition-all duration-150';
+          `group relative overflow-hidden flex flex-col justify-between p-4 rounded-2xl bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm border ${
+            site.pinned
+              ? 'border-amber-300/70 dark:border-amber-500/30'
+              : 'border-slate-200/80 dark:border-slate-800/90'
+          } ${colorStyle.hoverBorder} shadow-card-light dark:shadow-card-dark hover:shadow-lg hover:shadow-indigo-500/10 dark:hover:shadow-black/50 hover:-translate-y-1 transition-all duration-200`;
 
         card.innerHTML = `
+          <!-- 상단 은은한 컬러 악센트 바 -->
+          <div class="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${colorStyle.bar} ${
+            site.pinned ? 'opacity-85' : 'opacity-0 group-hover:opacity-100'
+          } transition-opacity duration-200"></div>
+
           <div>
-            <div class="flex items-start justify-between gap-2 mb-3">
-              <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl ${colorStyle.bg} flex items-center justify-center text-2xl sm:text-[26px] select-none transition-transform duration-150 group-hover:scale-105">
+            <div class="flex items-start justify-between gap-2 mb-3.5">
+              <div class="w-12 h-12 rounded-2xl ${colorStyle.bg} flex items-center justify-center text-2xl select-none transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2">
                 ${escapeHtml(site.icon || '🌐')}
               </div>
 
@@ -1138,21 +1575,24 @@
               </div>
             </div>
 
-            <h3 class="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 truncate mb-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+            <h3 class="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-slate-100 truncate mb-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
               ${escapeHtml(site.name)}
             </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mb-3">
+            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mb-3.5">
               ${escapeHtml(site.description || '바로가기')}
             </p>
           </div>
 
-          <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80">
-            <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
+            <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-400 max-w-[96px] truncate">
               ${escapeHtml(site.category)}
             </span>
-            <svg class="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
+            <div class="flex items-center gap-1 min-w-0 text-[11px] font-mono text-slate-400 dark:text-slate-500 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors">
+              <span class="truncate">${escapeHtml(displayPath)}</span>
+              <svg class="w-3.5 h-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </div>
           </div>
         `;
 
@@ -1183,13 +1623,414 @@
     }
 
     // =========================================================================
+    // 카테고리 편집 모달 CRUD 로직
+    // =========================================================================
+    function openCategoryModal() {
+      editingCategoryIndex = null;
+      pendingDeleteCategoryIndex = null;
+      els.fieldNewCategory.value = '';
+      renderCategoryManagerList();
+      els.categoryModal.classList.remove('hidden');
+      els.categoryModal.classList.add('flex');
+      els.fieldNewCategory.focus();
+    }
+
+    function closeCategoryModal() {
+      els.categoryModal.classList.add('hidden');
+      els.categoryModal.classList.remove('flex');
+      editingCategoryIndex = null;
+      pendingDeleteCategoryIndex = null;
+      // 사이트 모달이 열려 있다면 최신 카테고리 목록을 반영
+      populateCategorySelect();
+    }
+
+    function renderCategoryManagerList() {
+      els.categoryManagerList.innerHTML = '';
+
+      categories.forEach((cat, idx) => {
+        const count = sites.filter((s) => s.category === cat).length;
+        const isEditing = editingCategoryIndex === idx;
+        const isConfirmingDelete = pendingDeleteCategoryIndex === idx;
+
+        const row = document.createElement('div');
+        row.className =
+          'flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800/80 transition-colors';
+
+        if (isEditing) {
+          row.innerHTML = `
+            <form class="flex items-center gap-2 w-full" data-cat-rename-form="${idx}">
+              <input
+                type="text"
+                maxlength="20"
+                value="${escapeHtml(cat)}"
+                data-cat-rename-input="${idx}"
+                class="flex-1 min-w-0 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-slate-900 border border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/35"
+              />
+              <button
+                type="submit"
+                class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors cursor-pointer"
+              >
+                저장
+              </button>
+              <button
+                type="button"
+                data-cat-action="cancel-edit"
+                class="shrink-0 px-2 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                취소
+              </button>
+            </form>
+          `;
+
+          const renameForm = row.querySelector('form');
+          const renameInput = row.querySelector('input');
+          const cancelBtn = row.querySelector('[data-cat-action="cancel-edit"]');
+
+          renameForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            renameCategory(idx, renameInput.value);
+          });
+          cancelBtn.addEventListener('click', () => {
+            editingCategoryIndex = null;
+            renderCategoryManagerList();
+          });
+
+          els.categoryManagerList.appendChild(row);
+          setTimeout(() => {
+            renameInput.focus();
+            renameInput.select();
+          }, 0);
+          return;
+        }
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="flex flex-col shrink-0">
+              <button
+                type="button"
+                data-cat-action="up"
+                data-idx="${idx}"
+                ${idx === 0 ? 'disabled' : ''}
+                title="위로 이동"
+                class="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 15l7-7 7 7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                data-cat-action="down"
+                data-idx="${idx}"
+                ${idx === categories.length - 1 ? 'disabled' : ''}
+                title="아래로 이동"
+                class="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </div>
+
+            <span class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
+              ${escapeHtml(cat)}
+            </span>
+            <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+              ${count}개
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              data-cat-action="edit"
+              data-idx="${idx}"
+              title="이름 변경"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              data-cat-action="delete"
+              data-idx="${idx}"
+              ${categories.length <= 1 ? 'disabled' : ''}
+              title="${categories.length <= 1 ? '최소 1개의 카테고리가 필요합니다' : '카테고리 삭제'}"
+              class="${
+                isConfirmingDelete
+                  ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500'
+                  : 'p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-white dark:hover:bg-slate-800'
+              } disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              ${
+                isConfirmingDelete
+                  ? '삭제 확인'
+                  : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                     </svg>`
+              }
+            </button>
+          </div>
+        `;
+
+        row.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-cat-action]');
+          if (!btn || btn.disabled) return;
+          const action = btn.dataset.catAction;
+          const index = Number(btn.dataset.idx);
+
+          if (action === 'up') {
+            moveCategory(index, -1);
+          } else if (action === 'down') {
+            moveCategory(index, 1);
+          } else if (action === 'edit') {
+            pendingDeleteCategoryIndex = null;
+            editingCategoryIndex = index;
+            renderCategoryManagerList();
+          } else if (action === 'delete') {
+            deleteCategory(index);
+          }
+        });
+
+        els.categoryManagerList.appendChild(row);
+      });
+    }
+
+    function addCategory(rawName) {
+      const name = (rawName || '').trim();
+      if (!name) {
+        showToast('카테고리 이름을 입력해 주세요.');
+        return;
+      }
+      if (name === '전체') {
+        showToast("'전체'는 기본 탭 이름이라 사용할 수 없습니다.");
+        return;
+      }
+      if (categories.includes(name)) {
+        showToast('이미 같은 이름의 카테고리가 있습니다.');
+        return;
+      }
+
+      categories.push(name);
+      pendingDeleteCategoryIndex = null;
+      els.fieldNewCategory.value = '';
+      saveAppData();
+      populateCategorySelect();
+      renderAll();
+      renderCategoryManagerList();
+      showToast(`'${name}' 카테고리를 추가했습니다.`);
+    }
+
+    function renameCategory(index, rawNewName) {
+      const oldName = categories[index];
+      const newName = (rawNewName || '').trim();
+
+      if (!newName) {
+        showToast('카테고리 이름을 입력해 주세요.');
+        return;
+      }
+      if (newName === '전체') {
+        showToast("'전체'는 기본 탭 이름이라 사용할 수 없습니다.");
+        return;
+      }
+      if (newName === oldName) {
+        editingCategoryIndex = null;
+        renderCategoryManagerList();
+        return;
+      }
+      if (categories.includes(newName)) {
+        showToast('이미 같은 이름의 카테고리가 있습니다.');
+        return;
+      }
+
+      categories[index] = newName;
+      sites.forEach((site) => {
+        if (site.category === oldName) {
+          site.category = newName;
+        }
+      });
+      if (activeCategory === oldName) {
+        activeCategory = newName;
+      }
+
+      editingCategoryIndex = null;
+      saveAppData();
+      populateCategorySelect(els.fieldCategory.value === oldName ? newName : null);
+      renderAll();
+      renderCategoryManagerList();
+      showToast(`'${oldName}' → '${newName}'(으)로 변경했습니다.`);
+    }
+
+    function moveCategory(index, delta) {
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= categories.length) return;
+
+      const temp = categories[index];
+      categories[index] = categories[targetIndex];
+      categories[targetIndex] = temp;
+      pendingDeleteCategoryIndex = null;
+      editingCategoryIndex = null;
+
+      saveAppData();
+      populateCategorySelect();
+      renderAll();
+      renderCategoryManagerList();
+    }
+
+    function deleteCategory(index) {
+      if (categories.length <= 1) {
+        showToast('최소 1개의 카테고리가 필요합니다.');
+        return;
+      }
+
+      if (pendingDeleteCategoryIndex !== index) {
+        pendingDeleteCategoryIndex = index;
+        renderCategoryManagerList();
+        return;
+      }
+
+      const targetName = categories[index];
+      const fallback = getFallbackCategory(targetName);
+
+      categories.splice(index, 1);
+      let movedCount = 0;
+      sites.forEach((site) => {
+        if (site.category === targetName) {
+          site.category = fallback;
+          movedCount += 1;
+        }
+      });
+
+      if (activeCategory === targetName) {
+        activeCategory = '전체';
+      }
+
+      pendingDeleteCategoryIndex = null;
+      saveAppData();
+      populateCategorySelect(els.fieldCategory.value === targetName ? fallback : null);
+      renderAll();
+      renderCategoryManagerList();
+
+      showToast(
+        movedCount > 0
+          ? `'${targetName}' 삭제 완료 (${movedCount}개 앱을 '${fallback}'으로 이동)`
+          : `'${targetName}' 카테고리를 삭제했습니다.`
+      );
+    }
+
+    // =========================================================================
+    // URL 프리셋 관리 (https://twilight7979.github.io/ 기본)
+    // =========================================================================
+    function buildFinalUrl() {
+      const raw = els.fieldUrl.value.trim();
+
+      if (useBaseUrlPreset) {
+        const cleaned = raw.replace(BASE_URL_STRIP_REGEX, '').replace(/^\/+/, '');
+        return BASE_URL_PREFIX + cleaned;
+      }
+
+      if (!raw) return '';
+      return /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
+    }
+
+    function updateUrlPreview() {
+      const preview = buildFinalUrl();
+      if (useBaseUrlPreset || preview) {
+        els.urlPreviewText.textContent = `저장 주소: ${preview}`;
+        els.urlPreviewText.classList.remove('hidden');
+      } else {
+        els.urlPreviewText.classList.add('hidden');
+      }
+    }
+
+    function applyUrlModeUI() {
+      const activeClasses = [
+        'bg-white',
+        'dark:bg-slate-800',
+        'text-indigo-600',
+        'dark:text-indigo-400',
+        'shadow-sm',
+      ];
+      const inactiveClasses = [
+        'text-slate-500',
+        'dark:text-slate-400',
+        'hover:text-slate-700',
+        'dark:hover:text-slate-200',
+      ];
+
+      if (useBaseUrlPreset) {
+        els.btnUrlModePreset.classList.add(...activeClasses);
+        els.btnUrlModePreset.classList.remove(...inactiveClasses);
+        els.btnUrlModeCustom.classList.remove(...activeClasses);
+        els.btnUrlModeCustom.classList.add(...inactiveClasses);
+        els.urlPrefixLabel.classList.remove('hidden');
+        els.fieldUrl.placeholder = 'gifticon (비워두면 메인 주소)';
+        els.fieldUrl.required = false;
+      } else {
+        els.btnUrlModeCustom.classList.add(...activeClasses);
+        els.btnUrlModeCustom.classList.remove(...inactiveClasses);
+        els.btnUrlModePreset.classList.remove(...activeClasses);
+        els.btnUrlModePreset.classList.add(...inactiveClasses);
+        els.urlPrefixLabel.classList.add('hidden');
+        els.fieldUrl.placeholder = 'https://example.com';
+        els.fieldUrl.required = true;
+      }
+
+      updateUrlPreview();
+    }
+
+    function switchUrlMode(toPreset) {
+      if (useBaseUrlPreset === toPreset) return;
+
+      const currentVal = els.fieldUrl.value.trim();
+
+      if (toPreset) {
+        if (BASE_URL_REGEX.test(currentVal)) {
+          els.fieldUrl.value = currentVal.replace(BASE_URL_STRIP_REGEX, '');
+        } else if (/^https?:\/\//i.test(currentVal)) {
+          els.fieldUrl.value = '';
+        } else {
+          els.fieldUrl.value = currentVal.replace(/^\/+/, '');
+        }
+      } else {
+        if (currentVal && !/^https?:\/\//i.test(currentVal)) {
+          els.fieldUrl.value = BASE_URL_PREFIX + currentVal.replace(/^\/+/, '');
+        }
+      }
+
+      useBaseUrlPreset = toPreset;
+      applyUrlModeUI();
+      els.fieldUrl.focus();
+    }
+
+    function handleUrlInput() {
+      const val = els.fieldUrl.value.trim();
+
+      if (useBaseUrlPreset) {
+        if (BASE_URL_REGEX.test(val)) {
+          els.fieldUrl.value = val.replace(BASE_URL_STRIP_REGEX, '');
+        } else if (/^https?:\/\//i.test(val)) {
+          useBaseUrlPreset = false;
+          applyUrlModeUI();
+          showToast('외부 주소가 감지되어 직접 입력 모드로 전환했습니다.');
+          return;
+        }
+      }
+
+      updateUrlPreview();
+    }
+
+    // =========================================================================
     // 사이트 CRUD 로직
     // =========================================================================
     function togglePinSite(id) {
       const target = sites.find((s) => s.id === id);
       if (!target) return;
       target.pinned = !target.pinned;
-      saveSites();
+      saveAppData();
       renderAll();
       showToast(target.pinned ? '상단에 고정했습니다.' : '고정을 해제했습니다.');
     }
@@ -1208,7 +2049,9 @@
         els.emojiPresets.appendChild(btn);
       });
 
+      populateCategorySelect();
       renderColorPicker();
+      applyUrlModeUI();
     }
 
     function renderColorPicker() {
@@ -1243,22 +2086,36 @@
         els.fieldId.value = site.id;
         els.fieldIcon.value = site.icon || '🌐';
         els.fieldName.value = site.name;
-        els.fieldUrl.value = site.url;
         els.fieldDesc.value = site.description || '';
-        els.fieldCategory.value = site.category || '기타';
+        populateCategorySelect(site.category || getFallbackCategory());
         selectedColor = site.color || 'indigo';
         els.btnDeleteSite.classList.remove('hidden');
+
+        if (BASE_URL_REGEX.test(site.url || '')) {
+          useBaseUrlPreset = true;
+          els.fieldUrl.value = site.url.replace(BASE_URL_STRIP_REGEX, '');
+        } else {
+          useBaseUrlPreset = false;
+          els.fieldUrl.value = site.url || '';
+        }
       } else {
         els.modalTitle.textContent = '새 사이트 추가';
         els.form.reset();
         els.fieldId.value = '';
         els.fieldIcon.value = '🚀';
-        els.fieldCategory.value =
-          activeCategory !== '전체' ? activeCategory : '유틸리티';
+        const defaultCat =
+          activeCategory !== '전체' && categories.includes(activeCategory)
+            ? activeCategory
+            : categories[0] || '유틸리티';
+        populateCategorySelect(defaultCat);
         selectedColor = 'indigo';
         els.btnDeleteSite.classList.add('hidden');
+
+        useBaseUrlPreset = true;
+        els.fieldUrl.value = '';
       }
 
+      applyUrlModeUI();
       renderColorPicker();
       els.modal.classList.remove('hidden');
       els.modal.classList.add('flex');
@@ -1276,15 +2133,29 @@
 
       const id = els.fieldId.value;
       const name = els.fieldName.value.trim();
-      let url = els.fieldUrl.value.trim();
+      const url = buildFinalUrl();
       const icon = els.fieldIcon.value.trim() || '🌐';
       const description = els.fieldDesc.value.trim();
-      const category = els.fieldCategory.value;
+      const category = els.fieldCategory.value || getFallbackCategory();
 
-      if (!name || !url) return;
+      if (!name || !url) {
+        showToast('사이트 이름과 주소를 입력해 주세요.');
+        return;
+      }
 
-      if (!/^https?:\/\//i.test(url)) {
-        url = 'https://' + url;
+      try {
+        const parsed = new URL(url);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          throw new Error('Invalid protocol');
+        }
+      } catch (err) {
+        showToast('올바른 사이트 주소(URL)를 입력해 주세요.');
+        els.fieldUrl.focus();
+        return;
+      }
+
+      if (!categories.includes(category)) {
+        categories.push(category);
       }
 
       if (id) {
@@ -1315,7 +2186,7 @@
         showToast('새 사이트가 추가되었습니다.');
       }
 
-      saveSites();
+      saveAppData();
       renderAll();
       closeModal();
     }
@@ -1331,38 +2202,10 @@
       }
 
       sites = sites.filter((s) => s.id !== id);
-      saveSites();
+      saveAppData();
       renderAll();
       closeModal();
       showToast('사이트를 삭제했습니다.');
-    }
-
-    // =========================================================================
-    // 배포용 코드 복사
-    // =========================================================================
-    function exportSitesCode() {
-      const formattedJson = JSON.stringify(sites, null, 2);
-      const codeSnippet = `const DEFAULT_SITES = ${formattedJson};`;
-
-      try {
-        const textarea = document.createElement('textarea');
-        textarea.value = codeSnippet;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        const success = document.execCommand('copy');
-        document.body.removeChild(textarea);
-
-        showToast(
-          success
-            ? '배포용 DEFAULT_SITES 코드가 복사되었습니다!'
-            : '복사에 실패했습니다. 다시 시도해 주세요.'
-        );
-      } catch (err) {
-        console.error('클립보드 복사 오류:', err);
-        showToast('복사 중 오류가 발생했습니다.');
-      }
     }
 
     // =========================================================================
@@ -1370,7 +2213,6 @@
     // =========================================================================
     function bindEvents() {
       els.btnThemeToggle.addEventListener('click', toggleTheme);
-      els.btnExportCode.addEventListener('click', exportSitesCode);
 
       // Google 로그인/로그아웃/수동 동기화/자동 재연결
       els.btnGoogleLogin.addEventListener('click', handleGoogleLogin);
@@ -1389,7 +2231,6 @@
         }
       });
 
-      // 팝업 차단으로 자동 재로그인이 보류된 경우, 화면의 첫 클릭 시 1회 자동 재시도
       document.addEventListener('click', (e) => {
         if (!pendingReauthOnInteraction || !autoLoginEnabled || isTokenValid()) return;
         if (
@@ -1405,7 +2246,6 @@
         requestGoogleToken({ silent: false });
       });
 
-      // 다른 앱/탭에서 돌아왔을 때 토큰이 만료되었으면 자동 재로그인 시도 (30초 쿨다운)
       document.addEventListener('visibilitychange', () => {
         if (
           document.visibilityState === 'visible' &&
@@ -1418,6 +2258,34 @@
         }
       });
 
+      // 정렬 기준 변경
+      els.sortSelect.addEventListener('change', (e) => {
+        const nextMode = e.target.value;
+        sortMode = VALID_SORT_MODES.includes(nextMode) ? nextMode : 'default';
+        saveSortMode();
+        renderGrid();
+        showToast(SORT_LABELS[sortMode]);
+      });
+
+      // 카테고리 편집 모달 열기/닫기/추가
+      els.btnManageCategories.addEventListener('click', openCategoryModal);
+      els.btnOpenCatFromSite.addEventListener('click', openCategoryModal);
+      els.btnCloseCategoryModal.addEventListener('click', closeCategoryModal);
+      els.btnDoneCategoryModal.addEventListener('click', closeCategoryModal);
+      els.categoryModal.addEventListener('click', (e) => {
+        if (e.target === els.categoryModal) closeCategoryModal();
+      });
+      els.categoryAddForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        addCategory(els.fieldNewCategory.value);
+      });
+
+      // URL 프리셋 모드 전환 및 실시간 미리보기
+      els.btnUrlModePreset.addEventListener('click', () => switchUrlMode(true));
+      els.btnUrlModeCustom.addEventListener('click', () => switchUrlMode(false));
+      els.fieldUrl.addEventListener('input', handleUrlInput);
+
+      // 사이트 모달
       els.btnAddSite.addEventListener('click', () => openModal());
       els.btnCloseModal.addEventListener('click', closeModal);
       els.btnCancelModal.addEventListener('click', closeModal);
@@ -1428,6 +2296,7 @@
       els.form.addEventListener('submit', handleFormSubmit);
       els.btnDeleteSite.addEventListener('click', handleDeleteSite);
 
+      // 검색
       els.searchInput.addEventListener('input', (e) => {
         searchQuery = e.target.value;
         els.btnClearSearch.classList.toggle('hidden', !searchQuery);
@@ -1450,18 +2319,26 @@
         renderAll();
       });
 
+      // 기본 목록으로 되돌리기
       els.btnResetStorage.addEventListener('click', () => {
         sites = JSON.parse(JSON.stringify(DEFAULT_SITES));
-        saveSites();
+        categories = [...DEFAULT_CATEGORIES];
+        activeCategory = '전체';
+        saveAppData();
+        populateCategorySelect();
         renderAll();
-        showToast('기본 예시 목록으로 되돌렸습니다.');
+        showToast('기본 목록과 카테고리로 되돌렸습니다.');
       });
 
+      // 키보드 단축키
       document.addEventListener('keydown', (e) => {
-        const isModalOpen = !els.modal.classList.contains('hidden');
+        const isCatModalOpen = !els.categoryModal.classList.contains('hidden');
+        const isSiteModalOpen = !els.modal.classList.contains('hidden');
 
         if (e.key === 'Escape') {
-          if (isModalOpen) {
+          if (isCatModalOpen) {
+            closeCategoryModal();
+          } else if (isSiteModalOpen) {
             closeModal();
           } else if (document.activeElement === els.searchInput) {
             els.searchInput.blur();
@@ -1471,9 +2348,11 @@
 
         if (
           e.key === '/' &&
-          !isModalOpen &&
+          !isCatModalOpen &&
+          !isSiteModalOpen &&
           document.activeElement.tagName !== 'INPUT' &&
-          document.activeElement.tagName !== 'TEXTAREA'
+          document.activeElement.tagName !== 'TEXTAREA' &&
+          document.activeElement.tagName !== 'SELECT'
         ) {
           e.preventDefault();
           els.searchInput.focus();
@@ -1483,7 +2362,8 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       initTheme();
-      loadSites();
+      loadSortMode();
+      loadAppData();
       initModalControls();
       bindEvents();
       renderAll();
