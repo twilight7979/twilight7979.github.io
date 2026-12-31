@@ -33,6 +33,23 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300">
 
+  <!-- 자동 재로그인 팝업 차단 시 표시되는 안내 배너 -->
+  <div
+    id="reauth-banner"
+    class="hidden bg-indigo-600 text-white text-xs sm:text-sm"
+  >
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+      <span class="truncate">Google 로그인 세션이 만료되어 자동 재연결이 필요합니다.</span>
+      <button
+        id="btn-reauth-now"
+        type="button"
+        class="shrink-0 px-3 py-1 rounded-lg bg-white text-indigo-600 font-semibold hover:bg-indigo-50 transition-colors cursor-pointer"
+      >
+        바로 다시 연결
+      </button>
+    </div>
+  </div>
+
   <!-- 메인 컨테이너 -->
   <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
 
@@ -84,16 +101,17 @@
             id="user-avatar"
             src=""
             alt="프로필"
+            referrerpolicy="no-referrer"
             class="w-6 h-6 rounded-full object-cover bg-slate-200 dark:bg-slate-800"
           />
           <div class="flex flex-col leading-tight">
-            <span id="user-name" class="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[80px] truncate">사용자</span>
+            <span id="user-name" class="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[84px] truncate">사용자</span>
             <span id="sync-status" class="text-[10px] text-emerald-600 dark:text-emerald-400">동기화됨</span>
           </div>
           <button
             id="btn-sync-now"
             type="button"
-            title="지금 드라이브에서 불러오기"
+            title="지금 드라이브에서 불러오기 / 재연결"
             class="p-1 rounded-lg text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -220,7 +238,7 @@
 
     <!-- 하단 안내 푸터 -->
     <footer class="mt-12 pt-6 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
-      <p>Google 로그인 시 변경 사항이 구글 드라이브에 자동 동기화됩니다.</p>
+      <p>Google 로그인 시 접속할 때마다 자동 재연결되며 구글 드라이브에 동기화됩니다.</p>
       <button
         id="btn-reset-storage"
         type="button"
@@ -386,10 +404,13 @@
 
   <script>
     // =========================================================================
-    // [Google OAuth 설정] 본인의 Google Cloud 클라이언트 ID를 입력하세요
+    // [Google OAuth 설정]
     // =========================================================================
-    const GOOGLE_CLIENT_ID = '여기에_구글_클라이언트_ID_입력.apps.googleusercontent.com';
-    const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile';
+    const GOOGLE_CLIENT_ID = '172231235303-23fmf8jop41ln0et0n1iiojjprum6v6a.apps.googleusercontent.com';
+    const GOOGLE_SCOPES =
+      'https://www.googleapis.com/auth/drive.file ' +
+      'https://www.googleapis.com/auth/userinfo.profile ' +
+      'https://www.googleapis.com/auth/userinfo.email';
     const DRIVE_FILE_NAME = 'my_app_hub_sites.json';
 
     // =========================================================================
@@ -453,7 +474,7 @@
     // =========================================================================
     const STORAGE_KEY = 'my_app_hub_sites_v1';
     const THEME_KEY = 'my_app_hub_theme_v1';
-    const AUTH_STORAGE_KEY = 'my_app_hub_google_auth_v1';
+    const AUTH_STORAGE_KEY = 'my_app_hub_google_auth_v2';
     const CATEGORIES = ['전체', '유틸리티', '일정/관리', '학습', '기타'];
     const EMOJI_PRESETS = ['🚀', '📅', '🎁', '✅', '📝', '⏱️', '💡', '📊', '📚', '🎵', '🛠️', '💰'];
 
@@ -476,11 +497,22 @@
     let deleteConfirmPending = false;
     let toastTimer = null;
 
-    // Google 인증 및 드라이브 상태
+    // Google 인증 및 자동 재로그인 상태
     let tokenClient = null;
     let accessToken = null;
     let tokenExpiresAt = 0;
     let driveFileId = null;
+    let savedUserInfo = null;
+    let autoLoginEnabled = false;
+    let isRefreshingToken = false;
+    let pendingReauthOnInteraction = false;
+    let pendingSaveAfterAuth = false;
+    let lastAutoReauthAttempt = 0;
+
+    // 로컬 파일(file://)로 열었을 때만 미리보기 모드로 동작
+    const isPreviewMode = () =>
+      GOOGLE_CLIENT_ID.includes('여기에_구글_클라이언트_ID_입력') ||
+      window.location.protocol === 'file:';
 
     const els = {
       grid: document.getElementById('apps-grid'),
@@ -494,7 +526,9 @@
       btnExportCode: document.getElementById('btn-export-code'),
       btnAddSite: document.getElementById('btn-add-site'),
       btnResetStorage: document.getElementById('btn-reset-storage'),
-      // Google 로그인 UI
+      // Google 로그인 및 자동 재연결 UI
+      reauthBanner: document.getElementById('reauth-banner'),
+      btnReauthNow: document.getElementById('btn-reauth-now'),
       btnGoogleLogin: document.getElementById('btn-google-login'),
       userProfileBar: document.getElementById('user-profile-bar'),
       userAvatar: document.getElementById('user-avatar'),
@@ -523,29 +557,39 @@
     };
 
     // =========================================================================
-    // Google 로그인 & 드라이브 동기화
+    // Google 로그인, 자동 재로그인 & 드라이브 동기화
     // =========================================================================
     function isTokenValid() {
       return Boolean(accessToken && Date.now() < tokenExpiresAt - 60000);
     }
 
-    function setSyncStatus(text, isError = false) {
+    function setSyncStatus(text, tone = 'ok') {
       els.syncStatus.textContent = text;
-      els.syncStatus.className = `text-[10px] ${
-        isError
-          ? 'text-rose-500 dark:text-rose-400'
-          : 'text-emerald-600 dark:text-emerald-400'
-      }`;
+      const colorMap = {
+        ok: 'text-emerald-600 dark:text-emerald-400',
+        warn: 'text-amber-500 dark:text-amber-400',
+        error: 'text-rose-500 dark:text-rose-400',
+      };
+      els.syncStatus.className = `text-[10px] ${colorMap[tone] || colorMap.ok}`;
     }
 
-    function updateAuthUI(userInfo = null) {
-      if (isTokenValid()) {
+    function toggleReauthBanner(show) {
+      els.reauthBanner.classList.toggle('hidden', !show);
+    }
+
+    function updateAuthUI() {
+      const showProfile = isTokenValid() || (autoLoginEnabled && savedUserInfo);
+
+      if (showProfile) {
         els.btnGoogleLogin.classList.add('hidden');
         els.userProfileBar.classList.remove('hidden');
         els.userProfileBar.classList.add('flex');
-        if (userInfo) {
-          els.userName.textContent = userInfo.name || 'Google 사용자';
-          if (userInfo.picture) els.userAvatar.src = userInfo.picture;
+
+        if (savedUserInfo) {
+          els.userName.textContent = savedUserInfo.name || 'Google 사용자';
+          if (savedUserInfo.picture) {
+            els.userAvatar.src = savedUserInfo.picture;
+          }
         }
       } else {
         els.btnGoogleLogin.classList.remove('hidden');
@@ -554,66 +598,97 @@
       }
     }
 
-    function initGoogleAuth() {
-      if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        return;
-      }
-
-      tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: GOOGLE_CLIENT_ID,
-        scope: GOOGLE_SCOPES,
-        callback: async (tokenResponse) => {
-          if (tokenResponse.error) {
-            console.error('Google 로그인 오류:', tokenResponse);
-            showToast('Google 로그인에 실패했습니다.');
-            return;
-          }
-
-          accessToken = tokenResponse.access_token;
-          const expiresIn = Number(tokenResponse.expires_in || 3600);
-          tokenExpiresAt = Date.now() + expiresIn * 1000;
-
-          const userInfo = await fetchUserProfile();
-          saveAuthSession(userInfo);
-          updateAuthUI(userInfo);
-          showToast('Google 계정으로 로그인되었습니다.');
-          await syncFromDrive();
-        },
-      });
-    }
-
-    function saveAuthSession(userInfo) {
+    function persistAuthState() {
       try {
         localStorage.setItem(
           AUTH_STORAGE_KEY,
           JSON.stringify({
             accessToken,
             tokenExpiresAt,
-            userInfo,
+            userInfo: savedUserInfo,
+            autoLogin: autoLoginEnabled,
           })
         );
       } catch (err) {
-        console.error('인증 세션 저장 실패:', err);
+        console.error('인증 상태 저장 실패:', err);
       }
     }
 
-    async function restoreAuthSession() {
+    function loadSavedAuthState() {
       try {
         const raw = localStorage.getItem(AUTH_STORAGE_KEY);
         if (!raw) return;
-        const saved = JSON.parse(raw);
-
-        if (saved.accessToken && Date.now() < saved.tokenExpiresAt - 60000) {
-          accessToken = saved.accessToken;
-          tokenExpiresAt = saved.tokenExpiresAt;
-          updateAuthUI(saved.userInfo);
-          await syncFromDrive();
+        const parsed = JSON.parse(raw);
+        autoLoginEnabled = Boolean(parsed.autoLogin);
+        savedUserInfo = parsed.userInfo || null;
+        if (parsed.accessToken && Date.now() < parsed.tokenExpiresAt - 60000) {
+          accessToken = parsed.accessToken;
+          tokenExpiresAt = parsed.tokenExpiresAt;
         } else {
-          localStorage.removeItem(AUTH_STORAGE_KEY);
+          accessToken = null;
+          tokenExpiresAt = 0;
         }
       } catch (err) {
         localStorage.removeItem(AUTH_STORAGE_KEY);
       }
+    }
+
+    function initGoogleAuth() {
+      if (isPreviewMode()) return false;
+      if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
+      if (tokenClient) return true;
+
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: GOOGLE_SCOPES,
+        callback: async (tokenResponse) => {
+          isRefreshingToken = false;
+          if (tokenResponse.error) {
+            console.error('Google 로그인 오류:', tokenResponse);
+            if (autoLoginEnabled) {
+              setSyncStatus('재연결 필요', 'warn');
+              toggleReauthBanner(true);
+            } else {
+              showToast('Google 로그인에 실패했습니다.');
+            }
+            return;
+          }
+
+          accessToken = tokenResponse.access_token;
+          const expiresIn = Number(tokenResponse.expires_in || 3600);
+          tokenExpiresAt = Date.now() + expiresIn * 1000;
+          autoLoginEnabled = true;
+          pendingReauthOnInteraction = false;
+          toggleReauthBanner(false);
+
+          const profile = await fetchUserProfile();
+          if (profile) savedUserInfo = profile;
+
+          persistAuthState();
+          updateAuthUI();
+
+          if (pendingSaveAfterAuth) {
+            pendingSaveAfterAuth = false;
+            await saveToDrive();
+          } else {
+            await syncFromDrive();
+          }
+          showToast('Google 계정에 연결되었습니다.');
+        },
+        error_callback: (err) => {
+          isRefreshingToken = false;
+          console.warn('GIS 팝업 오류:', err);
+
+          if (autoLoginEnabled && !isTokenValid()) {
+            // 팝업 차단에 막힌 경우에만 첫 화면 클릭 시 1회 자동 재시도
+            // 사용자가 팝업을 직접 닫은 경우(popup_closed)에는 배너만 유지하여 반복 팝업 방지
+            pendingReauthOnInteraction = err?.type === 'popup_failed_to_open';
+            setSyncStatus('재연결 대기', 'warn');
+            toggleReauthBanner(true);
+          }
+        },
+      });
+      return true;
     }
 
     async function fetchUserProfile() {
@@ -628,31 +703,102 @@
       }
     }
 
-    function handleGoogleLogin() {
-      if (GOOGLE_CLIENT_ID.includes('여기에_구글_클라이언트_ID_입력')) {
-        showToast('먼저 코드의 GOOGLE_CLIENT_ID를 설정해 주세요.');
+    function requestGoogleToken({ silent = false } = {}) {
+      if (isPreviewMode()) {
+        runPreviewLogin(silent);
         return;
       }
+
+      if (!tokenClient) initGoogleAuth();
       if (!tokenClient) {
-        initGoogleAuth();
-      }
-      if (!tokenClient) {
-        showToast('Google 로그인 스크립트를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+        if (!silent) {
+          showToast('Google 로그인 스크립트를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+        }
         return;
       }
-      tokenClient.requestAccessToken({ prompt: '' });
+      if (isRefreshingToken) return;
+
+      isRefreshingToken = true;
+      lastAutoReauthAttempt = Date.now();
+      if (autoLoginEnabled) {
+        setSyncStatus('자동 로그인 중...', 'warn');
+      }
+
+      const requestConfig = { prompt: '' };
+      if (savedUserInfo?.email) {
+        requestConfig.hint = savedUserInfo.email;
+      }
+
+      try {
+        tokenClient.requestAccessToken(requestConfig);
+      } catch (err) {
+        isRefreshingToken = false;
+        if (autoLoginEnabled) {
+          pendingReauthOnInteraction = true;
+          setSyncStatus('재연결 대기', 'warn');
+          toggleReauthBanner(true);
+        }
+      }
     }
 
+    // 로컬 파일(file://)로 열었을 때만 동작하는 미리보기 로그인
+    function runPreviewLogin(silent = false) {
+      accessToken = 'preview-demo-token';
+      tokenExpiresAt = Date.now() + 3600 * 1000;
+      autoLoginEnabled = true;
+      savedUserInfo = savedUserInfo || {
+        name: '미리보기 사용자',
+        email: 'preview@gmail.com',
+        picture:
+          'data:image/svg+xml;utf8,' +
+          encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="20" fill="#4f46e5"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="18" font-weight="bold">G</text></svg>'
+          ),
+      };
+      pendingReauthOnInteraction = false;
+      toggleReauthBanner(false);
+      persistAuthState();
+      updateAuthUI();
+      setSyncStatus('미리보기 동기화됨', 'ok');
+      if (!silent) {
+        showToast('로컬 미리보기 모드로 로그인되었습니다. (배포 환경에서는 실제 Google 로그인 동작)');
+      }
+    }
+
+    function handleGoogleLogin() {
+      pendingReauthOnInteraction = false;
+      requestGoogleToken({ silent: false });
+    }
+
+    // 사용자가 직접 로그아웃을 눌렀을 때만 자동 로그인 해제
     function handleGoogleLogout() {
-      if (accessToken && window.google?.accounts?.oauth2) {
+      if (!isPreviewMode() && accessToken && window.google?.accounts?.oauth2) {
         google.accounts.oauth2.revoke(accessToken, () => {});
       }
       accessToken = null;
       tokenExpiresAt = 0;
       driveFileId = null;
+      savedUserInfo = null;
+      autoLoginEnabled = false;
+      pendingReauthOnInteraction = false;
+      pendingSaveAfterAuth = false;
       localStorage.removeItem(AUTH_STORAGE_KEY);
+      toggleReauthBanner(false);
       updateAuthUI();
       showToast('로그아웃되었습니다.');
+    }
+
+    // 토큰 만료 시 로그아웃시키지 않고 자동 재로그인 시도
+    function handleExpiredToken(needSaveAfter = false) {
+      accessToken = null;
+      tokenExpiresAt = 0;
+      if (needSaveAfter) pendingSaveAfterAuth = true;
+      persistAuthState();
+      updateAuthUI();
+
+      if (autoLoginEnabled) {
+        requestGoogleToken({ silent: true });
+      }
     }
 
     async function findDriveFile() {
@@ -662,8 +808,8 @@
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
       if (res.status === 401) {
-        handleGoogleLogout();
-        throw new Error('세션이 만료되었습니다. 다시 로그인해 주세요.');
+        handleExpiredToken(false);
+        return null;
       }
       if (!res.ok) throw new Error('드라이브 파일 검색 실패');
       const data = await res.json();
@@ -671,16 +817,30 @@
     }
 
     async function syncFromDrive() {
-      if (!isTokenValid()) return;
-      setSyncStatus('불러오는 중...');
+      if (isPreviewMode()) {
+        setSyncStatus('미리보기 동기화됨', 'ok');
+        return true;
+      }
+      if (!isTokenValid()) {
+        if (autoLoginEnabled) requestGoogleToken({ silent: true });
+        return false;
+      }
+
+      setSyncStatus('불러오는 중...', 'warn');
 
       try {
         driveFileId = await findDriveFile();
+        if (!isTokenValid()) return false;
+
         if (driveFileId) {
           const res = await fetch(
             `https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`,
             { headers: { Authorization: `Bearer ${accessToken}` } }
           );
+          if (res.status === 401) {
+            handleExpiredToken(false);
+            return false;
+          }
           if (!res.ok) throw new Error('드라이브 파일 다운로드 실패');
           const remoteSites = await res.json();
           if (Array.isArray(remoteSites)) {
@@ -688,21 +848,30 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
             renderAll();
           }
-          setSyncStatus('동기화됨');
+          setSyncStatus('동기화됨', 'ok');
         } else {
-          // 드라이브에 파일이 없으면 현재 로컬 목록으로 새 파일 생성
           await saveToDrive();
         }
+        return true;
       } catch (err) {
         console.error(err);
-        setSyncStatus('동기화 오류', true);
+        setSyncStatus('동기화 오류', 'error');
         showToast(err.message || '드라이브 동기화에 실패했습니다.');
+        return false;
       }
     }
 
     async function saveToDrive() {
-      if (!isTokenValid()) return;
-      setSyncStatus('저장 중...');
+      if (isPreviewMode()) {
+        if (autoLoginEnabled) setSyncStatus('미리보기 저장됨', 'ok');
+        return;
+      }
+      if (!isTokenValid()) {
+        if (autoLoginEnabled) handleExpiredToken(true);
+        return;
+      }
+
+      setSyncStatus('저장 중...', 'warn');
 
       try {
         const metadata = {
@@ -735,16 +904,45 @@
         });
 
         if (res.status === 401) {
-          handleGoogleLogout();
+          handleExpiredToken(true);
           return;
         }
         if (!res.ok) throw new Error('드라이브 저장 실패');
         const result = await res.json();
         if (result.id) driveFileId = result.id;
-        setSyncStatus('동기화됨');
+        setSyncStatus('동기화됨', 'ok');
       } catch (err) {
         console.error(err);
-        setSyncStatus('저장 실패', true);
+        setSyncStatus('저장 실패', 'error');
+      }
+    }
+
+    function waitForGisAndAutoLogin(retries = 15) {
+      if (isPreviewMode()) {
+        requestGoogleToken({ silent: true });
+        return;
+      }
+      if (initGoogleAuth()) {
+        requestGoogleToken({ silent: true });
+        return;
+      }
+      if (retries <= 0) {
+        setSyncStatus('재연결 대기', 'warn');
+        toggleReauthBanner(true);
+        return;
+      }
+      setTimeout(() => waitForGisAndAutoLogin(retries - 1), 300);
+    }
+
+    async function bootstrapAuthOnEntry() {
+      loadSavedAuthState();
+      updateAuthUI();
+
+      if (isTokenValid()) {
+        await syncFromDrive();
+      } else if (autoLoginEnabled) {
+        setSyncStatus('자동 로그인 중...', 'warn');
+        waitForGisAndAutoLogin();
       }
     }
 
@@ -774,7 +972,7 @@
         console.error('사이트 목록 저장 오류:', err);
         showToast('브라우저 저장소에 저장하지 못했습니다.');
       }
-      if (isTokenValid()) {
+      if (autoLoginEnabled) {
         saveToDrive();
       }
     }
@@ -812,7 +1010,7 @@
       toastTimer = setTimeout(() => {
         els.toast.classList.remove('opacity-100', 'translate-y-0');
         els.toast.classList.add('opacity-0', 'translate-y-2');
-      }, 2400);
+      }, 2600);
     }
 
     // =========================================================================
@@ -1174,11 +1372,50 @@
       els.btnThemeToggle.addEventListener('click', toggleTheme);
       els.btnExportCode.addEventListener('click', exportSitesCode);
 
-      // Google 로그인/로그아웃/수동 동기화
+      // Google 로그인/로그아웃/수동 동기화/자동 재연결
       els.btnGoogleLogin.addEventListener('click', handleGoogleLogin);
       els.btnGoogleLogout.addEventListener('click', handleGoogleLogout);
-      els.btnSyncNow.addEventListener('click', () => {
-        syncFromDrive().then(() => showToast('드라이브에서 최신 목록을 불러왔습니다.'));
+      els.btnReauthNow.addEventListener('click', () => {
+        pendingReauthOnInteraction = false;
+        requestGoogleToken({ silent: false });
+      });
+      els.btnSyncNow.addEventListener('click', async () => {
+        pendingReauthOnInteraction = false;
+        if (!isTokenValid() && autoLoginEnabled) {
+          requestGoogleToken({ silent: false });
+        } else {
+          const ok = await syncFromDrive();
+          if (ok) showToast('드라이브에서 최신 목록을 불러왔습니다.');
+        }
+      });
+
+      // 팝업 차단으로 자동 재로그인이 보류된 경우, 화면의 첫 클릭 시 1회 자동 재시도
+      document.addEventListener('click', (e) => {
+        if (!pendingReauthOnInteraction || !autoLoginEnabled || isTokenValid()) return;
+        if (
+          e.target.closest('#btn-google-logout') ||
+          e.target.closest('#btn-reauth-now') ||
+          e.target.closest('#btn-sync-now') ||
+          e.target.closest('#btn-google-login') ||
+          e.target.closest('a')
+        ) {
+          return;
+        }
+        pendingReauthOnInteraction = false;
+        requestGoogleToken({ silent: false });
+      });
+
+      // 다른 앱/탭에서 돌아왔을 때 토큰이 만료되었으면 자동 재로그인 시도 (30초 쿨다운)
+      document.addEventListener('visibilitychange', () => {
+        if (
+          document.visibilityState === 'visible' &&
+          autoLoginEnabled &&
+          !isTokenValid() &&
+          !pendingReauthOnInteraction &&
+          Date.now() - lastAutoReauthAttempt > 30000
+        ) {
+          requestGoogleToken({ silent: true });
+        }
       });
 
       els.btnAddSite.addEventListener('click', () => openModal());
@@ -1250,11 +1487,11 @@
       initModalControls();
       bindEvents();
       renderAll();
-      restoreAuthSession();
     });
 
     window.addEventListener('load', () => {
       initGoogleAuth();
+      bootstrapAuthOnEntry();
     });
   </script>
 </body>
