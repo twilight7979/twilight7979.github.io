@@ -388,7 +388,7 @@
             <input
               id="field-icon"
               type="text"
-              maxlength="4"
+              maxlength="10"
               required
               placeholder="🚀"
               class="w-full text-center text-xl py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
@@ -408,9 +408,15 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="text-[11px] text-slate-400 mr-1">추천:</span>
-          <div id="emoji-presets" class="flex items-center gap-1 flex-wrap"></div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">추천 아이콘</span>
+            <span class="text-[10px] text-slate-400 dark:text-slate-500">스크롤하여 더 보기</span>
+          </div>
+          <div
+            id="emoji-presets"
+            class="grid grid-cols-8 sm:grid-cols-10 gap-1 max-h-28 overflow-y-auto p-1.5 rounded-xl bg-slate-50/90 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800"
+          ></div>
         </div>
 
         <!-- URL 입력 영역 (twilight7979.github.io 프리셋 / 직접 입력 전환) -->
@@ -712,7 +718,20 @@
       'name-asc': '가나다순으로 정렬했습니다.',
       'name-desc': '역가나다순으로 정렬했습니다.',
     };
-    const EMOJI_PRESETS = ['🚀', '📅', '🎁', '✅', '📝', '⏱️', '💡', '📊', '📚', '🎵', '🛠️', '💰'];
+    const EMOJI_PRESETS = [
+      // 기본 · 생산성
+      '🚀', '📅', '🎁', '✅', '📝', '⏱️', '💡', '📊', '🛠️', '💰', '📌', '🔔',
+      // 카페 · 음식 · 생활
+      '☕', '🧋', '🍰', '🍽️', '🍺', '🛒', '🏠', '💊',
+      // 스포츠 · 영화 · 취미
+      '⚾', '⚽', '🏀', '🏋️', '🏃', '🎬', '🍿', '🎮', '🎵', '🎧', '📷', '🎨',
+      // 국가 · 여행 · 교통
+      '🇯🇵', '🇰🇷', '🇺🇸', '✈️', '🗺️', '🚆', '🏨', '🎒',
+      // 학습 · IT · 문서
+      '📚', '📖', '✏️', '💻', '📱', '🌐', '🤖', '📁',
+      // 기타 · 포인트
+      '⭐', '🔥', '❤️', '🍀', '🌙', '☀️', '🐶', '🐱',
+    ];
 
     const COLOR_STYLES = {
       indigo: {
@@ -2052,7 +2071,7 @@
         btn.type = 'button';
         btn.textContent = emoji;
         btn.className =
-          'w-7 h-7 rounded-lg text-sm flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer';
+          'h-8 rounded-lg text-base flex items-center justify-center hover:bg-white dark:hover:bg-slate-800 hover:scale-110 active:scale-95 transition-all cursor-pointer';
         btn.addEventListener('click', () => {
           els.fieldIcon.value = emoji;
         });
