@@ -198,6 +198,19 @@
           </div>
         </div>
 
+        <!-- OAuth 클라이언트 ID 원클릭 복사 버튼 -->
+        <button
+          id="btn-copy-oauth"
+          type="button"
+          title="내 Google OAuth 클라이언트 ID 복사"
+          class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/80 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span class="hidden sm:inline">OAuth ID</span>
+        </button>
+
         <!-- 다크/라이트 모드 토글 -->
         <button
           id="btn-theme-toggle"
@@ -712,6 +725,7 @@
     const THEME_KEY = 'my_app_hub_theme_v1';
     const SORT_KEY = 'my_app_hub_sort_v2';
     const AUTH_STORAGE_KEY = 'my_app_hub_google_auth_v2';
+    const SHARED_CLIENT_ID_KEY = 'twilight_shared_google_client_id';
     const VALID_SORT_MODES = ['default', 'name-asc', 'name-desc'];
     const SORT_LABELS = {
       default: '등록 순서로 정렬했습니다.',
@@ -817,6 +831,7 @@
       btnClearSearch: document.getElementById('btn-clear-search'),
       btnResetFilters: document.getElementById('btn-reset-filters'),
       btnThemeToggle: document.getElementById('btn-theme-toggle'),
+      btnCopyOauth: document.getElementById('btn-copy-oauth'),
       btnAddSite: document.getElementById('btn-add-site'),
       btnResetStorage: document.getElementById('btn-reset-storage'),
       // Google 로그인 및 자동 재연결 UI
@@ -1406,6 +1421,33 @@
         sensitivity: 'base',
       });
       return direction === 'asc' ? result : -result;
+    }
+
+    function syncSharedClientId() {
+      try {
+        localStorage.setItem(SHARED_CLIENT_ID_KEY, GOOGLE_CLIENT_ID);
+      } catch (err) {}
+    }
+
+    async function copyOAuthClientId() {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(GOOGLE_CLIENT_ID);
+        } else {
+          const textarea = document.createElement('textarea');
+          textarea.value = GOOGLE_CLIENT_ID;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+        }
+        showToast('OAuth 클라이언트 ID가 복사되었습니다!');
+      } catch (err) {
+        console.error('OAuth ID 복사 오류:', err);
+        showToast('복사에 실패했습니다. 다시 시도해 주세요.');
+      }
     }
 
     function initTheme() {
@@ -2242,6 +2284,7 @@
     // =========================================================================
     function bindEvents() {
       els.btnThemeToggle.addEventListener('click', toggleTheme);
+      els.btnCopyOauth.addEventListener('click', copyOAuthClientId);
 
       // Google 로그인/로그아웃/수동 동기화/자동 재연결
       els.btnGoogleLogin.addEventListener('click', handleGoogleLogin);
@@ -2390,6 +2433,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      syncSharedClientId();
       initTheme();
       loadSortMode();
       loadAppData();
